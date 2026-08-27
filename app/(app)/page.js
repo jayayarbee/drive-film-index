@@ -9,7 +9,6 @@ import {
 import StatCard from '@/components/StatCard';
 import AccountBadge from '@/components/AccountBadge';
 import QuickAddButton from '@/components/QuickAddButton';
-import ArchivePrewarmCard from '@/components/ArchivePrewarmCard';
 
 export default async function DashboardPage() {
   const [accounts, films, recent, seriesCount] = await Promise.all([
@@ -74,10 +73,6 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
-
-      <div className="mt-6">
-        <ArchivePrewarmCard />
-      </div>
 
       <QuickAddButton accounts={accounts} />
     </div>

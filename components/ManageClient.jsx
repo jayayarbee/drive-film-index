@@ -8,7 +8,6 @@ import AddAccountForm from './AddAccountForm';
 import EditFilmPanel from './EditFilmPanel';
 import EditSeriesPanel from './EditSeriesPanel';
 import EditAccountPanel from './EditAccountPanel';
-import CatalogManifests from './CatalogManifests';
 
 const TABS = [
   { id: 'add-film', label: 'Add Film' },
@@ -17,7 +16,6 @@ const TABS = [
   { id: 'edit-film', label: 'Edit / Delete Film' },
   { id: 'edit-series', label: 'Edit / Delete Series' },
   { id: 'edit-account', label: 'Edit / Delete Account' },
-  { id: 'catalog', label: 'Catalog' },
 ];
 
 export default function ManageClient({ initialAccounts, initialFilms, initialSeries }) {
@@ -87,7 +85,6 @@ export default function ManageClient({ initialAccounts, initialFilms, initialSer
         {tab === 'edit-account' && (
           <EditAccountPanel accounts={accounts} onChanged={refresh} />
         )}
-        {tab === 'catalog' && <CatalogManifests />}
       </div>
     </div>
   );

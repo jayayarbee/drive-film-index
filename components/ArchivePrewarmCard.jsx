@@ -4,12 +4,12 @@ import { useState, useRef } from 'react';
 
 const BASE = 'https://letterboxd-strem.adamschmidt134.workers.dev';
 
-export default function ArchivePrewarmCard() {
+export default function ArchivePrewarmCard({ defaultExpanded = false }) {
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState('Ready');
   const [pct, setPct] = useState(0);
   const [log, setLog] = useState([]);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(defaultExpanded);
   const logEndRef = useRef(null);
 
   function addLog(msg) {
