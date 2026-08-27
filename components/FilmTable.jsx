@@ -1,7 +1,7 @@
 'use client';
 
-import { useMemo, useState } from 'react';
-import { useRouter } from 'next/navigation';
+import { useMemo, useState, useCallback } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import AccountBadge from './AccountBadge';
 import FilmDetailPanel from './FilmDetailPanel';
 
@@ -9,15 +9,46 @@ const PAGE_SIZE = 50;
 
 export default function FilmTable({ films, accounts = [], profiles, onChanged }) {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const handleChanged = onChanged ?? (() => router.refresh());
   const [search, setSearch] = useState('');
   const [profileFilter, setProfileFilter] = useState('');
   const [langFilter, setLangFilter] = useState('');
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
-  const [page, setPage] = useState(1);
+  // Page and view live in the URL (?page=3&view=table) so a refresh, back
+  // button, or shared link lands you back where you were, instead of
+  // always resetting to page 1 / grid view.
+  const initialPage = Number(searchParams.get('page')) || 1;
+  const initialView = searchParams.get('view') === 'table' ? 'table' : 'grid';
+  const [page, setPageState] = useState(initialPage);
   const [selected, setSelected] = useState(null);
-  const [view, setView] = useState('grid'); // 'grid' | 'table' — grid is default
+  const [view, setViewState] = useState(initialView);
+
+  const updateUrl = useCallback(
+    (nextPage, nextView) => {
+      const params = new URLSearchParams(searchParams.toString());
+      if (nextPage > 1) params.set('page', String(nextPage));
+      else params.delete('page');
+      if (nextView === 'table') params.set('view', 'table');
+      else params.delete('view');
+      const qs = params.toString();
+      router.replace(qs ? `?${qs}` : '?', { scroll: false });
+    },
+    [router, searchParams]
+  );
+
+  function setPage(next) {
+    const resolved = typeof next === 'function' ? next(page) : next;
+    setPageState(resolved);
+    updateUrl(resolved, view);
+  }
+
+  function setView(next) {
+    setViewState(next);
+    setPageState(1); // switching views resets to page 1, same as filtering
+    updateUrl(1, next);
+  }
 
   const languages = useMemo(
     () => [...new Set(films.map((f) => f.language).filter(Boolean))].sort(),
@@ -37,7 +68,11 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   }, [films, search, profileFilter, langFilter, yearFrom, yearTo]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+  // Clamp so a stale/bookmarked ?page= that's now out of range (e.g. after
+  // filtering shrinks the result set) falls back to the last valid page
+  // instead of showing nothing — computed directly, no effect needed.
+  const currentPage = Math.min(page, totalPages);
+  const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resetPage() {
     setPage(1);
@@ -145,7 +180,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
               </div>
             )}
           </div>
-          <Pagination page={page} totalPages={totalPages} setPage={setPage} />
+          <Pagination page={currentPage} totalPages={totalPages} setPage={setPage} />
         </>
       ) : (
         <div className="overflow-x-auto border border-border rounded-lg">
@@ -190,7 +225,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
               )}
             </tbody>
           </table>
-          <Pagination page={page} totalPages={totalPages} setPage={setPage} />
+          <Pagination page={currentPage} totalPages={totalPages} setPage={setPage} />
         </div>
       )}
 
