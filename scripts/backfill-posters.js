@@ -58,7 +58,7 @@ async function searchTmdb(title) {
   // years ourselves in the caller.
   const url = new URL(`${TMDB_BASE}/search/movie`);
   url.searchParams.set('query', title);
-  url.searchParams.set('include_adult', 'false');
+  url.searchParams.set('include_adult', 'true');
   url.searchParams.set('api_key', TMDB_API_KEY);
 
   const res = await fetch(url.toString());

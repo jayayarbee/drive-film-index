@@ -22,7 +22,11 @@ export async function GET(request) {
     // candidates and let the user pick, so nothing is lost by not
     // pre-filtering — and titles that would've returned zero results
     // now actually show up.
-    url.searchParams.set('include_adult', 'false');
+    // include_adult: true — this is a private, single-user library, not a
+    // public app, and TMDB flags some legitimate arthouse/erotic-thriller
+    // titles (e.g. festival films with explicit content) as adult, which
+    // would otherwise silently exclude them from every search.
+    url.searchParams.set('include_adult', 'true');
     url.searchParams.set('api_key', process.env.TMDB_API_KEY);
 
     const res = await fetch(url.toString());
