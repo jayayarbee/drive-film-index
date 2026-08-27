@@ -21,19 +21,22 @@ export default function AddFilmForm({ accounts, onAdded }) {
   const [posterResults, setPosterResults] = useState(null); // null = not searched yet, [] = no matches
   const [posterSearching, setPosterSearching] = useState(false);
   const [posterError, setPosterError] = useState('');
+  const [posterQuery, setPosterQuery] = useState(''); // editable search text, separate from film title
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  async function findPoster() {
-    if (!form.title.trim()) return;
+  async function findPoster(queryOverride) {
+    const query = (queryOverride ?? posterQuery ?? form.title).trim();
+    if (!query) return;
+    setPosterQuery(query);
     setPosterSearching(true);
     setPosterError('');
     setPosterResults(null);
 
     try {
-      const params = new URLSearchParams({ title: form.title.trim() });
+      const params = new URLSearchParams({ title: query });
       if (form.year) params.set('year', form.year);
       const res = await fetch(`/api/tmdb?${params.toString()}`);
       const data = await res.json();
@@ -50,6 +53,11 @@ export default function AddFilmForm({ accounts, onAdded }) {
     } finally {
       setPosterSearching(false);
     }
+  }
+
+  function openPosterSearch() {
+    setPosterQuery(form.title.trim());
+    findPoster(form.title.trim());
   }
 
   function pickPoster(candidate) {
@@ -138,7 +146,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
         )}
         <button
           type="button"
-          onClick={findPoster}
+          onClick={openPosterSearch}
           disabled={!form.title.trim() || posterSearching}
           className="text-xs px-3 py-2 rounded-md border border-border text-muted hover:text-text hover:border-border-hover transition-colors disabled:opacity-40"
         >
@@ -158,40 +166,69 @@ export default function AddFilmForm({ accounts, onAdded }) {
       {posterError && <p className="text-xs text-danger -mt-2">{posterError}</p>}
 
       {posterResults && (
-        <div className="flex flex-wrap gap-2 -mt-2 p-2 bg-bg3 border border-border rounded-md">
-          {posterResults.length === 0 ? (
-            <p className="text-xs text-muted py-1">No TMDB matches found. You can leave the poster blank.</p>
-          ) : (
-            posterResults.map((c) => (
-              <button
-                key={c.tmdb_id}
-                type="button"
-                onClick={() => pickPoster(c)}
-                title={`${c.title}${c.year ? ` (${c.year})` : ''}`}
-                className="group flex flex-col items-center gap-1 w-16"
-              >
-                {c.poster_thumb ? (
-                  <img
-                    src={c.poster_thumb}
-                    alt={c.title}
-                    className="w-16 h-24 object-cover rounded border border-border group-hover:border-accent transition-colors"
-                  />
-                ) : (
-                  <div className="w-16 h-24 rounded border border-border bg-bg2 flex items-center justify-center text-[0.55rem] text-muted-dim text-center px-1">
-                    no image
-                  </div>
-                )}
-                <span className="text-[0.6rem] text-muted-dim">{c.year || '—'}</span>
-              </button>
-            ))
-          )}
-          <button
-            type="button"
-            onClick={() => setPosterResults(null)}
-            className="self-start text-xs text-muted-dim hover:text-text ml-auto"
-          >
-            Close
-          </button>
+        <div className="flex flex-col gap-2 -mt-2 p-2 bg-bg3 border border-border rounded-md">
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={posterQuery}
+              onChange={(e) => setPosterQuery(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  findPoster();
+                }
+              }}
+              placeholder="Try a different title/spelling…"
+              className="flex-1 bg-bg2 border border-border rounded-md px-2 py-1.5 text-xs outline-none focus:border-accent"
+            />
+            <button
+              type="button"
+              onClick={() => findPoster()}
+              disabled={posterSearching || !posterQuery.trim()}
+              className="text-xs px-3 py-1.5 rounded-md bg-accent text-bg font-medium disabled:opacity-40"
+            >
+              Search
+            </button>
+          </div>
+
+          <div className="flex flex-wrap gap-2">
+            {posterResults.length === 0 ? (
+              <p className="text-xs text-muted py-1">
+                No TMDB matches for &ldquo;{posterQuery}&rdquo;. Try editing the search text above —
+                e.g. drop symbols like <span className="font-mono">#</span>, or try an alternate title.
+              </p>
+            ) : (
+              posterResults.map((c) => (
+                <button
+                  key={c.tmdb_id}
+                  type="button"
+                  onClick={() => pickPoster(c)}
+                  title={`${c.title}${c.year ? ` (${c.year})` : ''}`}
+                  className="group flex flex-col items-center gap-1 w-16"
+                >
+                  {c.poster_thumb ? (
+                    <img
+                      src={c.poster_thumb}
+                      alt={c.title}
+                      className="w-16 h-24 object-cover rounded border border-border group-hover:border-accent transition-colors"
+                    />
+                  ) : (
+                    <div className="w-16 h-24 rounded border border-border bg-bg2 flex items-center justify-center text-[0.55rem] text-muted-dim text-center px-1">
+                      no image
+                    </div>
+                  )}
+                  <span className="text-[0.6rem] text-muted-dim">{c.year || '—'}</span>
+                </button>
+              ))
+            )}
+            <button
+              type="button"
+              onClick={() => setPosterResults(null)}
+              className="self-start text-xs text-muted-dim hover:text-text ml-auto"
+            >
+              Close
+            </button>
+          </div>
         </div>
       )}
 

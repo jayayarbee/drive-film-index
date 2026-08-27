@@ -17,6 +17,7 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
   const [posterResults, setPosterResults] = useState(null);
   const [posterSearching, setPosterSearching] = useState(false);
   const [posterError, setPosterError] = useState('');
+  const [posterQuery, setPosterQuery] = useState('');
 
   const profiles = [...new Set(accounts.map((a) => a.profile))].sort();
 
@@ -33,13 +34,15 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  async function findPoster() {
-    if (!form.title.trim()) return;
+  async function findPoster(queryOverride) {
+    const query = (queryOverride ?? posterQuery ?? form.title).trim();
+    if (!query) return;
+    setPosterQuery(query);
     setPosterSearching(true);
     setPosterError('');
     setPosterResults(null);
     try {
-      const params = new URLSearchParams({ title: form.title.trim() });
+      const params = new URLSearchParams({ title: query });
       if (form.year) params.set('year', form.year);
       const res = await fetch(`/api/tmdb?${params.toString()}`);
       const data = await res.json();
@@ -55,6 +58,11 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
     } finally {
       setPosterSearching(false);
     }
+  }
+
+  function openPosterSearch() {
+    setPosterQuery(form.title.trim());
+    findPoster(form.title.trim());
   }
 
   function pickPoster(candidate) {
@@ -181,7 +189,7 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
             )}
             <button
               type="button"
-              onClick={findPoster}
+              onClick={openPosterSearch}
               disabled={!form.title.trim() || posterSearching}
               className="text-xs px-3 py-2 rounded-md border border-border text-muted hover:text-text hover:border-border-hover transition-colors disabled:opacity-40"
             >
@@ -199,9 +207,35 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
           </div>
           {posterError && <p className="text-xs text-danger">{posterError}</p>}
           {posterResults && (
-            <div className="flex flex-wrap gap-2 p-2 bg-bg3 border border-border rounded-md">
+            <div className="flex flex-col gap-2 p-2 bg-bg3 border border-border rounded-md">
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={posterQuery}
+                  onChange={(e) => setPosterQuery(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      findPoster();
+                    }
+                  }}
+                  placeholder="Try a different title/spelling…"
+                  className="flex-1 bg-bg2 border border-border rounded-md px-2 py-1.5 text-xs outline-none focus:border-accent"
+                />
+                <button
+                  type="button"
+                  onClick={() => findPoster()}
+                  disabled={posterSearching || !posterQuery.trim()}
+                  className="text-xs px-3 py-1.5 rounded-md bg-accent text-bg font-medium disabled:opacity-40"
+                >
+                  Search
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2">
               {posterResults.length === 0 ? (
-                <p className="text-xs text-muted py-1">No TMDB matches found.</p>
+                <p className="text-xs text-muted py-1">
+                  No TMDB matches for &ldquo;{posterQuery}&rdquo;. Try editing the search text above.
+                </p>
               ) : (
                 posterResults.map((c) => (
                   <button
@@ -226,6 +260,7 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
                   </button>
                 ))
               )}
+              </div>
             </div>
           )}
 

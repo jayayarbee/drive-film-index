@@ -15,7 +15,14 @@ export async function GET(request) {
   try {
     const url = new URL(`${TMDB_BASE}/search/movie`);
     url.searchParams.set('query', title);
-    if (year) url.searchParams.set('year', year);
+    // Deliberately NOT sending `year` to TMDB — its year param is a hard
+    // filter, not a hint, so a film indexed under a different year there
+    // (premiere date vs. wide release, regional quirks) gets silently
+    // excluded entirely rather than just ranked lower. We show up to 8
+    // candidates and let the user pick, so nothing is lost by not
+    // pre-filtering — and titles that would've returned zero results
+    // now actually show up.
+    url.searchParams.set('include_adult', 'false');
     url.searchParams.set('api_key', process.env.TMDB_API_KEY);
 
     const res = await fetch(url.toString());
@@ -24,7 +31,22 @@ export async function GET(request) {
     }
 
     const data = await res.json();
-    const results = (data.results || []).slice(0, 6);
+    let results = data.results || [];
+
+    // If a year was supplied, use it to sort the best guess first —
+    // without dropping any candidates the way TMDB's own year filter would.
+    if (year) {
+      const targetYear = Number(year);
+      results = [...results].sort((a, b) => {
+        const yA = a.release_date ? new Date(a.release_date).getFullYear() : null;
+        const yB = b.release_date ? new Date(b.release_date).getFullYear() : null;
+        const scoreA = yA === targetYear ? 0 : 1;
+        const scoreB = yB === targetYear ? 0 : 1;
+        return scoreA - scoreB;
+      });
+    }
+
+    results = results.slice(0, 8);
 
     if (results.length === 0) {
       return Response.json({ results: [] });
