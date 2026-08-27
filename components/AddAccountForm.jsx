@@ -1,0 +1,151 @@
+'use client';
+
+import { useState } from 'react';
+import { createClient } from '@/lib/supabase';
+
+const initialState = { id: '', email: '', two_fa: false, used_gb: '' };
+
+export default function AddAccountForm({ onAdded }) {
+  const [form, setForm] = useState(initialState);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  function update(field, value) {
+    if (field === 'id') {
+      value = value.toUpperCase();
+    }
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  const detectedProfile = form.id ? form.id[0]?.toUpperCase() : '';
+  const usedGb = Number(form.used_gb) || 0;
+  const freeGb = Math.max(0, 15 - usedGb);
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+
+    const id = form.id.trim().toUpperCase();
+    if (!/^[A-Z]+\d{2}$/.test(id)) {
+      setError('ID should look like "A00", "F05", etc. (letter + 2 digits).');
+      return;
+    }
+
+    setSaving(true);
+    const supabase = createClient();
+
+    // profile column is auto-set by a DB trigger from `id` — no need to send it
+    const { error: insertError } = await supabase.from('accounts').insert({
+      id,
+      email: form.email.trim() || null,
+      two_fa: form.two_fa,
+      used_gb: usedGb,
+      free_gb: freeGb,
+    });
+
+    setSaving(false);
+
+    if (insertError) {
+      setError(
+        insertError.code === '23505'
+          ? `Account "${id}" already exists.`
+          : insertError.message
+      );
+      return;
+    }
+
+    setSuccessMsg(`Account "${id}" added.`);
+    setForm(initialState);
+    onAdded?.();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {error && <Banner type="error">{error}</Banner>}
+      {successMsg && <Banner type="success">{successMsg}</Banner>}
+
+      <div className="flex gap-2">
+        <Field label="Account ID" className="w-32">
+          <input
+            type="text"
+            value={form.id}
+            onChange={(e) => update('id', e.target.value)}
+            className={inputClass}
+            placeholder="F05"
+            required
+          />
+        </Field>
+        <Field label="Profile (auto)" className="w-24">
+          <div className={`${inputClass} flex items-center text-muted`}>
+            {detectedProfile || '—'}
+          </div>
+        </Field>
+        <Field label="Email" className="flex-1">
+          <input
+            type="email"
+            value={form.email}
+            onChange={(e) => update('email', e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+      </div>
+
+      <div className="flex gap-2 items-end">
+        <Field label="Used GB" className="w-28">
+          <input
+            type="number"
+            step="0.1"
+            min="0"
+            max="15"
+            value={form.used_gb}
+            onChange={(e) => update('used_gb', e.target.value)}
+            className={inputClass}
+          />
+        </Field>
+        <Field label="Free GB (auto)" className="w-28">
+          <div className={`${inputClass} flex items-center text-muted`}>
+            {freeGb.toFixed(1)}
+          </div>
+        </Field>
+        <label className="flex items-center gap-2 text-sm cursor-pointer pb-2.5">
+          <input
+            type="checkbox"
+            checked={form.two_fa}
+            onChange={(e) => update('two_fa', e.target.checked)}
+            className="accent-[var(--accent)]"
+          />
+          2FA enabled
+        </label>
+      </div>
+
+      <button
+        type="submit"
+        disabled={saving}
+        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+      >
+        {saving ? 'Saving…' : 'Add account'}
+      </button>
+    </form>
+  );
+}
+
+const inputClass =
+  'w-full bg-bg3 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors';
+
+function Field({ label, children, className = '' }) {
+  return (
+    <div className={className}>
+      <label className="block text-xs uppercase tracking-wider text-muted mb-1.5">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function Banner({ type, children }) {
+  const cls = type === 'error' ? 'bg-danger/15 text-danger' : 'bg-good/15 text-good';
+  return <div className={`text-sm rounded-md px-3 py-2 ${cls}`}>{children}</div>;
+}

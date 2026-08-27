@@ -1,0 +1,273 @@
+'use client';
+
+import { useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import AccountBadge from './AccountBadge';
+import FilmDetailPanel from './FilmDetailPanel';
+
+const PAGE_SIZE = 50;
+
+export default function FilmTable({ films, accounts = [], profiles, onChanged }) {
+  const router = useRouter();
+  const handleChanged = onChanged ?? (() => router.refresh());
+  const [search, setSearch] = useState('');
+  const [profileFilter, setProfileFilter] = useState('');
+  const [langFilter, setLangFilter] = useState('');
+  const [yearFrom, setYearFrom] = useState('');
+  const [yearTo, setYearTo] = useState('');
+  const [page, setPage] = useState(1);
+  const [selected, setSelected] = useState(null);
+  const [view, setView] = useState('grid'); // 'grid' | 'table' — grid is default
+
+  const languages = useMemo(
+    () => [...new Set(films.map((f) => f.language).filter(Boolean))].sort(),
+    [films]
+  );
+
+  const filtered = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return films.filter((f) => {
+      if (q && !f.title.toLowerCase().includes(q)) return false;
+      if (profileFilter && f.accounts?.profile !== profileFilter) return false;
+      if (langFilter && f.language !== langFilter) return false;
+      if (yearFrom && f.year && f.year < Number(yearFrom)) return false;
+      if (yearTo && f.year && f.year > Number(yearTo)) return false;
+      return true;
+    });
+  }, [films, search, profileFilter, langFilter, yearFrom, yearTo]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const pageItems = filtered.slice((page - 1) * PAGE_SIZE, page * PAGE_SIZE);
+
+  function resetPage() {
+    setPage(1);
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {/* Search + filters */}
+      <div className="flex flex-wrap gap-2 items-center">
+        <input
+          type="text"
+          placeholder="Search films…"
+          value={search}
+          onChange={(e) => {
+            setSearch(e.target.value);
+            resetPage();
+          }}
+          className="flex-1 min-w-[180px] bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors"
+        />
+        <select
+          value={profileFilter}
+          onChange={(e) => {
+            setProfileFilter(e.target.value);
+            resetPage();
+          }}
+          className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent cursor-pointer"
+        >
+          <option value="">All profiles</option>
+          {profiles.map((p) => (
+            <option key={p} value={p}>
+              Profile {p}
+            </option>
+          ))}
+        </select>
+        <select
+          value={langFilter}
+          onChange={(e) => {
+            setLangFilter(e.target.value);
+            resetPage();
+          }}
+          className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent cursor-pointer"
+        >
+          <option value="">All languages</option>
+          {languages.map((l) => (
+            <option key={l} value={l}>
+              {l}
+            </option>
+          ))}
+        </select>
+        <input
+          type="number"
+          placeholder="Year from"
+          value={yearFrom}
+          onChange={(e) => {
+            setYearFrom(e.target.value);
+            resetPage();
+          }}
+          className="w-28 bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent"
+        />
+        <input
+          type="number"
+          placeholder="Year to"
+          value={yearTo}
+          onChange={(e) => {
+            setYearTo(e.target.value);
+            resetPage();
+          }}
+          className="w-28 bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent"
+        />
+        <span className="font-mono text-xs text-muted whitespace-nowrap">
+          {filtered.length} film{filtered.length !== 1 ? 's' : ''}
+        </span>
+
+        <div className="flex border border-border rounded-md overflow-hidden">
+          <button
+            type="button"
+            onClick={() => setView('grid')}
+            className={`px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
+              view === 'grid' ? 'bg-accent text-bg' : 'text-muted hover:text-text'
+            }`}
+          >
+            Grid
+          </button>
+          <button
+            type="button"
+            onClick={() => setView('table')}
+            className={`px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
+              view === 'table' ? 'bg-accent text-bg' : 'text-muted hover:text-text'
+            }`}
+          >
+            List
+          </button>
+        </div>
+      </div>
+
+      {view === 'grid' ? (
+        <>
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(120px,1fr))] gap-3">
+            {pageItems.map((film) => (
+              <PosterTile key={film.id} film={film} onClick={() => setSelected(film)} />
+            ))}
+            {pageItems.length === 0 && (
+              <div className="col-span-full text-center py-10 text-muted">
+                No films match your filters.
+              </div>
+            )}
+          </div>
+          <Pagination page={page} totalPages={totalPages} setPage={setPage} />
+        </>
+      ) : (
+        <div className="overflow-x-auto border border-border rounded-lg">
+          <table className="w-full text-sm border-collapse">
+            <thead>
+              <tr className="border-b border-border">
+                {['Title', 'Year', 'Language', 'Genre', 'Account', 'Profile'].map((h) => (
+                  <th
+                    key={h}
+                    className="text-left px-3 py-2 font-mono text-[0.7rem] uppercase tracking-wider text-muted whitespace-nowrap"
+                  >
+                    {h}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {pageItems.map((film) => (
+                <tr
+                  key={film.id}
+                  onClick={() => setSelected(film)}
+                  className={`border-b border-bg3 cursor-pointer hover:bg-bg2 transition-colors ${
+                    selected?.id === film.id ? 'bg-bg2' : ''
+                  }`}
+                >
+                  <td className="px-3 py-2">{film.title}</td>
+                  <td className="px-3 py-2 text-muted font-mono">{film.year || '—'}</td>
+                  <td className="px-3 py-2 text-muted">{film.language || '—'}</td>
+                  <td className="px-3 py-2 text-muted">{film.genre || '—'}</td>
+                  <td className="px-3 py-2">
+                    <AccountBadge accountId={film.account_id} />
+                  </td>
+                  <td className="px-3 py-2 text-muted">{film.accounts?.profile || '—'}</td>
+                </tr>
+              ))}
+              {pageItems.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="text-center py-10 text-muted">
+                    No films match your filters.
+                  </td>
+                </tr>
+              )}
+            </tbody>
+          </table>
+          <Pagination page={page} totalPages={totalPages} setPage={setPage} />
+        </div>
+      )}
+
+      {/* Detail / edit modal — used for both grid and list views */}
+      {selected && (
+        <div
+          className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
+          onClick={() => setSelected(null)}
+        >
+          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
+            <FilmDetailPanel
+              film={films.find((f) => f.id === selected.id) || selected}
+              accounts={accounts}
+              onClose={() => setSelected(null)}
+              onChanged={handleChanged}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Pagination({ page, totalPages, setPage }) {
+  if (totalPages <= 1) return null;
+  return (
+    <div className="flex items-center justify-center gap-3 py-3 font-mono text-xs text-muted">
+      <button
+        onClick={() => setPage((p) => Math.max(1, p - 1))}
+        disabled={page === 1}
+        className="px-2 py-1 rounded hover:text-text disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        ← prev
+      </button>
+      <span>
+        page {page} / {totalPages}
+      </span>
+      <button
+        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+        disabled={page === totalPages}
+        className="px-2 py-1 rounded hover:text-text disabled:opacity-30 disabled:cursor-not-allowed"
+      >
+        next →
+      </button>
+    </div>
+  );
+}
+
+function PosterTile({ film, onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="group text-left flex flex-col gap-1.5"
+    >
+      <div className="aspect-[2/3] w-full rounded-md overflow-hidden border border-border bg-bg2 group-hover:border-border-hover transition-colors relative">
+        {film.poster_path ? (
+          // TMDB poster paths are relative (e.g. /abc123.jpg) — prefix with the image CDN.
+          <img
+            src={`https://image.tmdb.org/t/p/w342${film.poster_path}`}
+            alt={film.title}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center p-2 text-center">
+            <span className="font-display text-sm font-bold leading-tight text-muted line-clamp-4">
+              {film.title}
+            </span>
+          </div>
+        )}
+      </div>
+      <div className="px-0.5">
+        <p className="text-xs font-medium leading-tight truncate">{film.title}</p>
+        <p className="text-[0.65rem] text-muted font-mono">{film.year || '—'}</p>
+      </div>
+    </button>
+  );
+}
+

@@ -1,0 +1,343 @@
+'use client';
+
+import { useState } from 'react';
+import { createClient } from '@/lib/supabase';
+
+const initialState = {
+  series_name: '',
+  year: '',
+  genre: '',
+  series_url: '',
+  season_number: '',
+  episode_count: '',
+};
+
+export default function AddSeriesForm({ accounts, onAdded }) {
+  const [form, setForm] = useState(initialState);
+  const [mode, setMode] = useState('single'); // 'single' | 'scattered'
+  const [singleAccount, setSingleAccount] = useState('');
+  const [perEpisodeAccounts, setPerEpisodeAccounts] = useState({}); // { 1: 'F01', 2: 'F01', ... }
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+
+  function update(field, value) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  const episodeCount = Math.max(0, parseInt(form.episode_count, 10) || 0);
+  const seasonNum = parseInt(form.season_number, 10) || 0;
+  const seasonPadded = form.season_number ? `S${String(seasonNum).padStart(2, '0')}` : '';
+  const profiles = [...new Set(accounts.map((a) => a.profile))].sort();
+
+  function setEpisodeAccount(epNum, accountId) {
+    setPerEpisodeAccounts((prev) => ({ ...prev, [epNum]: accountId }));
+  }
+
+  function applySingleToAll() {
+    if (!singleAccount) return;
+    const next = {};
+    for (let i = 1; i <= episodeCount; i++) next[i] = singleAccount;
+    setPerEpisodeAccounts(next);
+  }
+
+  async function handleSubmit(e) {
+    e.preventDefault();
+    setError('');
+    setSuccessMsg('');
+
+    if (!form.series_name.trim()) {
+      setError('Series name is required.');
+      return;
+    }
+    if (!seasonPadded) {
+      setError('Season number is required.');
+      return;
+    }
+    if (episodeCount < 1) {
+      setError('Episode count must be at least 1.');
+      return;
+    }
+
+    const accountFor = (epNum) =>
+      mode === 'single' ? singleAccount : perEpisodeAccounts[epNum];
+
+    const missing = [];
+    for (let i = 1; i <= episodeCount; i++) {
+      if (!accountFor(i)) missing.push(i);
+    }
+    if (missing.length > 0) {
+      setError(
+        mode === 'single'
+          ? 'Pick an account to apply to all episodes.'
+          : `Missing account for episode${missing.length > 1 ? 's' : ''}: ${missing.join(', ')}`
+      );
+      return;
+    }
+
+    setSaving(true);
+    const supabase = createClient();
+
+    // Add Series is for brand-new series only — if this name already
+    // exists, refuse rather than silently merging into it. Adding seasons
+    // or episodes to an existing series happens in Edit/Delete Series.
+    const { data: existing, error: lookupError } = await supabase
+      .from('series')
+      .select('id')
+      .eq('name', form.series_name.trim())
+      .maybeSingle();
+
+    if (lookupError) {
+      setSaving(false);
+      setError(lookupError.message);
+      return;
+    }
+    if (existing) {
+      setSaving(false);
+      setError(
+        `"${form.series_name.trim()}" already exists. Use the Edit / Delete Series tab to add a season or more episodes to it.`
+      );
+      return;
+    }
+
+    const { data: seriesRow, error: seriesError } = await supabase
+      .from('series')
+      .insert({
+        name: form.series_name.trim(),
+        year: form.year ? Number(form.year) : null,
+        genre: form.genre || null,
+        letterboxd_url: form.series_url || null,
+      })
+      .select()
+      .single();
+
+    if (seriesError) {
+      setSaving(false);
+      setError(seriesError.message);
+      return;
+    }
+
+    const rows = [];
+    for (let i = 1; i <= episodeCount; i++) {
+      const epCode = `${seasonPadded}E${String(i).padStart(2, '0')}`;
+      rows.push({
+        title: `${form.series_name.trim()} ${epCode}`,
+        is_series: true,
+        series_id: seriesRow.id,
+        season_number: seasonNum,
+        episode_info: epCode,
+        account_id: accountFor(i),
+      });
+    }
+
+    const { error: insertError } = await supabase.from('films').insert(rows);
+    setSaving(false);
+
+    if (insertError) {
+      setError(insertError.message);
+      return;
+    }
+
+    setSuccessMsg(
+      `${episodeCount} episode${episodeCount > 1 ? 's' : ''} of "${form.series_name}" ${seasonPadded} added.`
+    );
+    setForm(initialState);
+    setSingleAccount('');
+    setPerEpisodeAccounts({});
+    setMode('single');
+    onAdded?.();
+  }
+
+  return (
+    <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+      {error && <Banner type="error">{error}</Banner>}
+      {successMsg && <Banner type="success">{successMsg}</Banner>}
+
+      <div className="flex gap-2">
+        <Field label="Series name" className="flex-1">
+          <input
+            type="text"
+            value={form.series_name}
+            onChange={(e) => update('series_name', e.target.value)}
+            className={inputClass}
+            placeholder="Every Year After"
+            required
+            autoFocus
+          />
+        </Field>
+        <Field label="Year">
+          <input
+            type="number"
+            value={form.year}
+            onChange={(e) => update('year', e.target.value)}
+            className={`${inputClass} w-24`}
+          />
+        </Field>
+      </div>
+
+      <div className="flex gap-2">
+        <Field label="Genre" className="flex-1">
+          <input
+            type="text"
+            value={form.genre}
+            onChange={(e) => update('genre', e.target.value)}
+            className={inputClass}
+            placeholder="Drama, Romance"
+          />
+        </Field>
+      </div>
+
+      <Field label="Series URL">
+        <input
+          type="text"
+          value={form.series_url}
+          onChange={(e) => update('series_url', e.target.value)}
+          className={inputClass}
+        />
+      </Field>
+
+      <p className="text-xs text-muted-dim -mt-2">
+        This is for a brand-new series. To add a season or episodes to an existing one, use Edit / Delete Series.
+      </p>
+
+      <div className="flex gap-2">
+        <Field label="Season number" className="w-32">
+          <input
+            type="number"
+            min="1"
+            value={form.season_number}
+            onChange={(e) => update('season_number', e.target.value)}
+            className={inputClass}
+            placeholder="1"
+          />
+        </Field>
+        <Field label="Episode count" className="w-32">
+          <input
+            type="number"
+            min="1"
+            value={form.episode_count}
+            onChange={(e) => update('episode_count', e.target.value)}
+            className={inputClass}
+            placeholder="8"
+          />
+        </Field>
+        {seasonPadded && episodeCount > 0 && (
+          <div className="flex items-end pb-2.5 text-xs text-muted font-mono">
+            → {seasonPadded}E01 … {seasonPadded}E{String(episodeCount).padStart(2, '0')}
+          </div>
+        )}
+      </div>
+
+      {episodeCount > 0 && (
+        <div className="border border-border rounded-md p-3 bg-bg3/40">
+          <div className="flex gap-1 mb-3">
+            <button
+              type="button"
+              onClick={() => setMode('single')}
+              className={`flex-1 text-xs py-1.5 rounded transition-colors ${
+                mode === 'single' ? 'bg-accent text-bg font-medium' : 'bg-bg3 text-muted'
+              }`}
+            >
+              All in one account
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode('scattered')}
+              className={`flex-1 text-xs py-1.5 rounded transition-colors ${
+                mode === 'scattered' ? 'bg-accent text-bg font-medium' : 'bg-bg3 text-muted'
+              }`}
+            >
+              Scattered across accounts
+            </button>
+          </div>
+
+          {mode === 'single' ? (
+            <div className="flex gap-2">
+              <select
+                value={singleAccount}
+                onChange={(e) => setSingleAccount(e.target.value)}
+                className={`${inputClass} cursor-pointer flex-1`}
+              >
+                <option value="">Choose account…</option>
+                {profiles.map((profile) => (
+                  <optgroup key={profile} label={`Profile ${profile}`}>
+                    {accounts
+                      .filter((a) => a.profile === profile)
+                      .map((a) => (
+                        <option key={a.id} value={a.id}>
+                          {a.id} {a.email ? `— ${a.email}` : ''}
+                        </option>
+                      ))}
+                  </optgroup>
+                ))}
+              </select>
+              <button
+                type="button"
+                onClick={applySingleToAll}
+                disabled={!singleAccount}
+                className="px-3 text-xs rounded-md border border-border hover:border-accent transition-colors disabled:opacity-40"
+              >
+                Apply to all {episodeCount}
+              </button>
+            </div>
+          ) : (
+            <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto">
+              {Array.from({ length: episodeCount }, (_, i) => i + 1).map((epNum) => (
+                <div key={epNum} className="flex items-center gap-2">
+                  <span className="font-mono text-xs text-muted w-20 shrink-0">
+                    {seasonPadded}E{String(epNum).padStart(2, '0')}
+                  </span>
+                  <select
+                    value={perEpisodeAccounts[epNum] || ''}
+                    onChange={(e) => setEpisodeAccount(epNum, e.target.value)}
+                    className={`${inputClass} cursor-pointer text-xs py-1.5`}
+                  >
+                    <option value="">Choose account…</option>
+                    {profiles.map((profile) => (
+                      <optgroup key={profile} label={`Profile ${profile}`}>
+                        {accounts
+                          .filter((a) => a.profile === profile)
+                          .map((a) => (
+                            <option key={a.id} value={a.id}>
+                              {a.id}
+                            </option>
+                          ))}
+                      </optgroup>
+                    ))}
+                  </select>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      <button
+        type="submit"
+        disabled={saving || episodeCount < 1}
+        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+      >
+        {saving ? 'Saving…' : `Add ${episodeCount || ''} episode${episodeCount !== 1 ? 's' : ''}`}
+      </button>
+    </form>
+  );
+}
+
+const inputClass =
+  'w-full bg-bg3 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors';
+
+function Field({ label, children, className = '' }) {
+  return (
+    <div className={className}>
+      <label className="block text-xs uppercase tracking-wider text-muted mb-1.5">
+        {label}
+      </label>
+      {children}
+    </div>
+  );
+}
+
+function Banner({ type, children }) {
+  const cls = type === 'error' ? 'bg-danger/15 text-danger' : 'bg-good/15 text-good';
+  return <div className={`text-sm rounded-md px-3 py-2 ${cls}`}>{children}</div>;
+}
