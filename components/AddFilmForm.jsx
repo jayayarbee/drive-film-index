@@ -10,6 +10,7 @@ const initialState = {
   genre: '',
   letterboxd_url: '',
   account_id: '',
+  poster_path: '',
 };
 
 export default function AddFilmForm({ accounts, onAdded }) {
@@ -17,9 +18,43 @@ export default function AddFilmForm({ accounts, onAdded }) {
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
+  const [posterResults, setPosterResults] = useState(null); // null = not searched yet, [] = no matches
+  const [posterSearching, setPosterSearching] = useState(false);
+  const [posterError, setPosterError] = useState('');
 
   function update(field, value) {
     setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function findPoster() {
+    if (!form.title.trim()) return;
+    setPosterSearching(true);
+    setPosterError('');
+    setPosterResults(null);
+
+    try {
+      const params = new URLSearchParams({ title: form.title.trim() });
+      if (form.year) params.set('year', form.year);
+      const res = await fetch(`/api/tmdb?${params.toString()}`);
+      const data = await res.json();
+
+      if (!res.ok) {
+        setPosterError(data.error || 'TMDB lookup failed.');
+        setPosterResults([]);
+        return;
+      }
+      setPosterResults(data.results || []);
+    } catch {
+      setPosterError('Could not reach TMDB.');
+      setPosterResults([]);
+    } finally {
+      setPosterSearching(false);
+    }
+  }
+
+  function pickPoster(candidate) {
+    update('poster_path', candidate.poster_path || '');
+    setPosterResults(null);
   }
 
   async function handleSubmit(e) {
@@ -43,6 +78,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
       letterboxd_url: form.letterboxd_url || null,
       is_series: false,
       account_id: form.account_id || null,
+      poster_path: form.poster_path || null,
     };
 
     const { error } = await supabase.from('films').insert(payload);
@@ -55,6 +91,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
 
     setSuccessMsg(`"${payload.title}" added.`);
     setForm({ ...initialState, account_id: form.account_id }); // keep account selected for fast repeat entry
+    setPosterResults(null);
     onAdded?.();
   }
 
@@ -85,6 +122,78 @@ export default function AddFilmForm({ accounts, onAdded }) {
           />
         </Field>
       </div>
+
+      {/* Poster picker — you choose the right regional/remake match, TMDB just supplies candidates */}
+      <div className="flex items-center gap-3">
+        {form.poster_path ? (
+          <img
+            src={`https://image.tmdb.org/t/p/w92${form.poster_path}`}
+            alt=""
+            className="w-10 h-[60px] object-cover rounded border border-border"
+          />
+        ) : (
+          <div className="w-10 h-[60px] rounded border border-border bg-bg3 flex items-center justify-center text-muted-dim text-[0.6rem]">
+            none
+          </div>
+        )}
+        <button
+          type="button"
+          onClick={findPoster}
+          disabled={!form.title.trim() || posterSearching}
+          className="text-xs px-3 py-2 rounded-md border border-border text-muted hover:text-text hover:border-border-hover transition-colors disabled:opacity-40"
+        >
+          {posterSearching ? 'Searching…' : form.poster_path ? 'Change poster' : 'Find poster'}
+        </button>
+        {form.poster_path && (
+          <button
+            type="button"
+            onClick={() => update('poster_path', '')}
+            className="text-xs text-muted-dim hover:text-danger transition-colors"
+          >
+            Remove
+          </button>
+        )}
+      </div>
+
+      {posterError && <p className="text-xs text-danger -mt-2">{posterError}</p>}
+
+      {posterResults && (
+        <div className="flex flex-wrap gap-2 -mt-2 p-2 bg-bg3 border border-border rounded-md">
+          {posterResults.length === 0 ? (
+            <p className="text-xs text-muted py-1">No TMDB matches found. You can leave the poster blank.</p>
+          ) : (
+            posterResults.map((c) => (
+              <button
+                key={c.tmdb_id}
+                type="button"
+                onClick={() => pickPoster(c)}
+                title={`${c.title}${c.year ? ` (${c.year})` : ''}`}
+                className="group flex flex-col items-center gap-1 w-16"
+              >
+                {c.poster_thumb ? (
+                  <img
+                    src={c.poster_thumb}
+                    alt={c.title}
+                    className="w-16 h-24 object-cover rounded border border-border group-hover:border-accent transition-colors"
+                  />
+                ) : (
+                  <div className="w-16 h-24 rounded border border-border bg-bg2 flex items-center justify-center text-[0.55rem] text-muted-dim text-center px-1">
+                    no image
+                  </div>
+                )}
+                <span className="text-[0.6rem] text-muted-dim">{c.year || '—'}</span>
+              </button>
+            ))
+          )}
+          <button
+            type="button"
+            onClick={() => setPosterResults(null)}
+            className="self-start text-xs text-muted-dim hover:text-text ml-auto"
+          >
+            Close
+          </button>
+        </div>
+      )}
 
       <div className="flex gap-2">
         <Field label="Language" className="flex-1">

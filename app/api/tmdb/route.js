@@ -1,21 +1,4 @@
-import { languageName } from '@/lib/tmdb-languages';
-
 const TMDB_BASE = 'https://api.themoviedb.org/3';
-
-let genreCache = null; // simple in-memory cache for the life of the server instance
-
-async function getGenreMap() {
-  if (genreCache) return genreCache;
-
-  const res = await fetch(
-    `${TMDB_BASE}/genre/movie/list?api_key=${process.env.TMDB_API_KEY}`
-  );
-  if (!res.ok) return {};
-
-  const data = await res.json();
-  genreCache = Object.fromEntries((data.genres || []).map((g) => [g.id, g.name]));
-  return genreCache;
-}
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
@@ -41,25 +24,26 @@ export async function GET(request) {
     }
 
     const data = await res.json();
-    const film = data.results?.[0];
+    const results = (data.results || []).slice(0, 6);
 
-    if (!film) {
-      return Response.json({ error: 'Not found' }, { status: 404 });
+    if (results.length === 0) {
+      return Response.json({ results: [] });
     }
 
-    const genreMap = await getGenreMap();
-    const genreNames = (film.genre_ids || []).map((id) => genreMap[id]).filter(Boolean);
-
+    // Return several candidates with thumbnail-size posters so the user can
+    // pick the right regional/remake match themselves, rather than the app
+    // silently trusting TMDB's top guess (unreliable for regional titles).
     return Response.json({
-      title: film.title,
-      year: film.release_date ? new Date(film.release_date).getFullYear() : null,
-      language: languageName(film.original_language),
-      genre: genreNames.join(', '),
-      overview: film.overview,
-      poster_path: film.poster_path
-        ? `https://image.tmdb.org/t/p/w185${film.poster_path}`
-        : null,
-      tmdb_id: film.id,
+      results: results.map((film) => ({
+        tmdb_id: film.id,
+        title: film.title,
+        year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+        original_language: film.original_language,
+        poster_path: film.poster_path,
+        poster_thumb: film.poster_path
+          ? `https://image.tmdb.org/t/p/w92${film.poster_path}`
+          : null,
+      })),
     });
   } catch {
     return Response.json({ error: 'Unexpected error contacting TMDB' }, { status: 502 });
