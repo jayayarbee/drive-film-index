@@ -8,6 +8,7 @@ import {
 } from '@/lib/data';
 import StatCard from '@/components/StatCard';
 import AccountBadge from '@/components/AccountBadge';
+import QuickAddButton from '@/components/QuickAddButton';
 
 export default async function DashboardPage() {
   const [accounts, films, recent, seriesCount] = await Promise.all([
@@ -72,6 +73,8 @@ export default async function DashboardPage() {
           </div>
         )}
       </section>
+
+      <QuickAddButton accounts={accounts} />
     </div>
   );
 }
