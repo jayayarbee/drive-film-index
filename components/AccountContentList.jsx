@@ -24,28 +24,60 @@ export default function AccountContentList({ accountId }) {
     setError('');
 
     const supabase = createClient();
-    const { data, error: fetchError } = await supabase
+
+    // Fetch this account's films directly (no embedded join) — mirrors the
+    // same two-query approach already used on /series, which reliably shows
+    // every episode. A single embedded `series:series_id(...)` select can
+    // silently drop a row if the nested join doesn't resolve for it, which
+    // is the likely cause of lone episodes disappearing here.
+    const { data: accountFilms, error: filmsError } = await supabase
       .from('films')
-      .select('id, title, year, is_series, season_number, episode_info, series:series_id(id, name, year)')
+      .select('id, title, year, is_series, series_id, season_number, episode_info')
       .eq('account_id', accountId)
       .order('title', { ascending: true });
 
-    setLoading(false);
-
-    if (fetchError) {
-      setError(fetchError.message);
+    if (filmsError) {
+      setLoading(false);
+      setError(filmsError.message);
       return;
     }
 
-    const standalone = (data || []).filter((f) => !f.is_series);
-    const episodes = (data || []).filter((f) => f.is_series && f.series);
+    const standalone = (accountFilms || []).filter((f) => !f.is_series);
+    const episodeRows = (accountFilms || []).filter((f) => f.is_series);
 
-    // Group episode rows by series
+    const seriesIds = [...new Set(episodeRows.map((e) => e.series_id).filter(Boolean))];
+
+    let seriesById = new Map();
+    if (seriesIds.length > 0) {
+      const { data: seriesRows, error: seriesError } = await supabase
+        .from('series')
+        .select('id, name, year')
+        .in('id', seriesIds);
+
+      if (seriesError) {
+        setLoading(false);
+        setError(seriesError.message);
+        return;
+      }
+      seriesById = new Map((seriesRows || []).map((s) => [s.id, s]));
+    }
+
+    setLoading(false);
+
+    // Group episode rows by series. If a row's series_id doesn't resolve to
+    // a series (e.g. legacy data), still show it rather than silently
+    // dropping it — grouped under its raw id with a fallback name.
     const groups = new Map();
-    for (const ep of episodes) {
-      const key = ep.series.id;
+    for (const ep of episodeRows) {
+      const series = seriesById.get(ep.series_id);
+      const key = ep.series_id ?? `unlinked-${ep.id}`;
       if (!groups.has(key)) {
-        groups.set(key, { id: key, name: ep.series.name, year: ep.series.year, episodes: [] });
+        groups.set(key, {
+          id: key,
+          name: series?.name || 'Untitled series',
+          year: series?.year || null,
+          episodes: [],
+        });
       }
       groups.get(key).episodes.push(ep);
     }
@@ -77,7 +109,10 @@ export default function AccountContentList({ accountId }) {
       </button>
 
       {open && (
-        <div className="mt-2 max-h-64 overflow-y-auto flex flex-col gap-1 text-sm">
+        <div
+          className="mt-2 max-h-80 overflow-y-auto flex flex-col gap-1 text-sm overscroll-contain"
+          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
+        >
           {loading && <p className="text-xs text-muted py-2">Loading…</p>}
           {error && <p className="text-xs text-danger py-2">{error}</p>}
 
