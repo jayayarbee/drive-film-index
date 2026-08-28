@@ -109,10 +109,7 @@ export default function AccountContentList({ accountId }) {
       </button>
 
       {open && (
-        <div
-          className="mt-2 max-h-80 overflow-y-auto flex flex-col gap-1 text-sm overscroll-contain"
-          style={{ WebkitOverflowScrolling: 'touch', touchAction: 'pan-y' }}
-        >
+        <div className="mt-2 flex flex-col gap-1 text-sm">
           {loading && <p className="text-xs text-muted py-2">Loading…</p>}
           {error && <p className="text-xs text-danger py-2">{error}</p>}
 

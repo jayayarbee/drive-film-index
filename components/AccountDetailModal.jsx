@@ -76,6 +76,7 @@ export default function AccountDetailModal({ account, onClose, onChanged }) {
     >
       <div
         className="bg-bg2 border border-border rounded-lg p-4 w-full max-w-sm max-h-[85vh] overflow-y-auto"
+        style={{ WebkitOverflowScrolling: 'touch' }}
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-start justify-between mb-3 gap-2">
