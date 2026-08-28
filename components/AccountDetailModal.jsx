@@ -5,6 +5,7 @@ import { createClient } from '@/lib/supabase';
 import { profileBadgeStyle } from '@/lib/colors';
 import StorageBar from './StorageBar';
 import { PencilIcon, XIcon, TrashIcon } from './icons';
+import AccountContentList from './AccountContentList';
 
 const inputClass =
   'w-full bg-bg3 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors';
@@ -123,6 +124,10 @@ export default function AccountDetailModal({ account, onClose, onChanged }) {
             >
               {account.two_fa ? '2FA on' : 'no 2FA'}
             </span>
+
+            <div className="mt-3">
+              <AccountContentList accountId={account.id} />
+            </div>
           </>
         ) : (
           <form onSubmit={handleSave} className="flex flex-col gap-3">
