@@ -6,6 +6,7 @@ import { seriesLanguages } from '../lib/languages.js';
 test('film language data excludes flagged and linked episodes at the database query', async () => {
   const source = await readFile(new URL('../lib/data.js', import.meta.url), 'utf8');
   const isolated = source
+    .replace("import { readRecentAdditions } from './recent-additions';", '')
     .replace("import { readAll } from './paged-query';", 'const readAll = (query) => query().rows;')
     .replace("import { createServerSupabaseClient } from '@/lib/supabase-server';", 'const createServerSupabaseClient = globalThis.__filmLanguageTestClient;');
   const film = { id: 1, is_series: false, series_id: null, language: 'English' };

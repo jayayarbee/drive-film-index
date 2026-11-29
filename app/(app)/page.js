@@ -1,13 +1,12 @@
 import Link from 'next/link';
-import Image from 'next/image';
 import {
   getAccounts,
   getFilmCount,
-  getRecentFilms,
+  getRecentAdditions,
   getDistinctProfiles,
   getSeriesCount,
 } from '@/lib/data';
-import AccountBadge from '@/components/AccountBadge';
+import RecentAdditions from '@/components/RecentAdditions';
 import ArchiveStatus from '@/components/ArchiveStatus';
 import QuickAddButton from '@/components/QuickAddButton';
 import { storageTotals } from '@/lib/storage';
@@ -15,7 +14,7 @@ export default async function DashboardPage() {
   const [accounts, filmCount, recent, seriesCount] = await Promise.all([
     getAccounts(),
     getFilmCount(),
-    getRecentFilms(10),
+    getRecentAdditions(),
     getSeriesCount(),
   ]);
   const profiles = getDistinctProfiles(accounts).length,
@@ -119,41 +118,7 @@ export default async function DashboardPage() {
             No titles indexed yet.
           </div>
         ) : (
-          <div className="bg-bg2 border border-border rounded-xl divide-y divide-border overflow-hidden">
-            {recent.map((f) => {
-              const posterPath = f.series?.poster_path ?? f.poster_path;
-              return (
-                <div key={f.id} className="flex gap-3 items-center px-4 py-3">
-                  <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded bg-bg3">
-                    {posterPath && (
-                      <Image
-                        src={`https://image.tmdb.org/t/p/w92${posterPath}`}
-                        alt=""
-                        width={40}
-                        height={60}
-                        unoptimized
-                        className="h-full w-full object-contain"
-                      />
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-sm font-medium truncate">{f.title}</p>
-                    <p className="text-xs text-muted truncate">
-                      {[
-                        f.year,
-                        f.is_series
-                          ? `${f.series?.name || ''} ${f.episode_info || ''}`
-                          : f.language,
-                      ]
-                        .filter(Boolean)
-                        .join(' · ') || '—'}
-                    </p>
-                  </div>
-                  <AccountBadge accountId={f.account_id} />
-                </div>
-              );
-            })}
-          </div>
+          <RecentAdditions entries={recent} />
         )}
       </section>
       <QuickAddButton accounts={accounts} />
