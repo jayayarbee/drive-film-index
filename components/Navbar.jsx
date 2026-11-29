@@ -1,11 +1,11 @@
 'use client';
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import ThemeControl from './ThemeControl';
 import BrandMark from './BrandMark';
-const searchItem = ['/search', 'Search library', 'M15.5 15.5 21 21 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'];
+import GlobalSearchLink from './GlobalSearchLink';
 const items = [
   ['/', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   [
@@ -46,6 +46,20 @@ export default function Navbar() {
   const [collapsed, setCollapsed] = useState(false);
   const [more, setMore] = useState(false);
   const [error, setError] = useState('');
+  useEffect(() => {
+    function openSearch(event) {
+      if (event.defaultPrevented || event.isComposing || event.altKey || event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'k') return;
+      event.preventDefault();
+      if (event.repeat) return;
+      setMore(false);
+      if (pathname === '/search') document.getElementById('library-search-input')?.focus();
+      else router.push('/search');
+    }
+
+    window.addEventListener('keydown', openSearch);
+    return () => window.removeEventListener('keydown', openSearch);
+  }, [pathname, router]);
   async function signOut() {
     const { error } = await createClient().auth.signOut();
     if (error) {
@@ -76,7 +90,6 @@ export default function Navbar() {
           <BrandMark />
           <span className="nav-brand-name">Drive Media Index</span>
         </Link>
-        {nav(searchItem)}
         {items.map(nav)}
         <div className="nav-bottom">
           <button
@@ -106,12 +119,12 @@ export default function Navbar() {
           <BrandMark />
           <span>Drive Media Index</span>
         </Link>
-        <ThemeControl />
+        <GlobalSearchLink onClick={() => setMore(false)} />
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {[items[0], items[1], items[3], items[4]].map(nav)}
+        {items.slice(0, 4).map(nav)}
         <button
-          className="nav-link"
+          className={`nav-link${items.slice(4).some(([href]) => href === pathname) ? ' active' : ''}`}
           aria-expanded={more}
           onClick={() => setMore(!more)}
         >
@@ -121,7 +134,11 @@ export default function Navbar() {
       </nav>
       {more && (
         <div className="mobile-more">
-          {[searchItem, items[2], items[5], items[6]].map(nav)}
+          {items.slice(4).map(nav)}
+          <div className="mobile-appearance">
+            <span>Appearance</span>
+            <ThemeControl />
+          </div>
           <button className="nav-link" onClick={signOut}>
             Sign out
           </button>

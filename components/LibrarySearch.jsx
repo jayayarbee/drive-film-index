@@ -1,12 +1,17 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { filterLibraryTitles } from '@/lib/title-search';
 
 export default function LibrarySearch({ initialQuery, entries }) {
   const [query, setQuery] = useState(initialQuery);
+  const searchInput = useRef(null);
   const results = filterLibraryTitles(entries, query);
+
+  useEffect(() => {
+    searchInput.current?.focus({ preventScroll: true });
+  }, []);
 
   function updateQuery(value) {
     setQuery(value);
@@ -20,6 +25,8 @@ export default function LibrarySearch({ initialQuery, entries }) {
     <div className="space-y-4">
       <h1 className="font-display text-2xl font-bold">Search library</h1>
       <input
+        id="library-search-input"
+        ref={searchInput}
         type="search"
         aria-label="Search films and series"
         value={query}
