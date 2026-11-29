@@ -3,12 +3,27 @@
 import { useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import { parseEpisodeInfo, lastEpisodeNumber } from '@/lib/episodes';
+import SeriesPosterPicker from './SeriesPosterPicker';
 
-export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
+function seriesForm(series) {
+  return series ? {
+    name: series.name,
+    year: series.year ?? '',
+    genre: series.genre || '',
+    letterboxd_url: series.letterboxd_url || '',
+    poster_path: series.poster_path || '',
+  } : null;
+}
+
+function assignedAccounts(series) {
+  return Object.fromEntries((series?.episodes ?? []).map((episode) => [episode.id, episode.account_id || '']));
+}
+
+export default function EditSeriesPanel({ seriesList = [], initialSeries = null, accounts, onChanged }) {
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(null); // full series object with episodes
-  const [form, setForm] = useState(null);
-  const [episodeAccounts, setEpisodeAccounts] = useState({}); // { episodeId: accountId }
+  const [selected, setSelected] = useState(initialSeries);
+  const [form, setForm] = useState(() => seriesForm(initialSeries));
+  const [episodeAccounts, setEpisodeAccounts] = useState(() => assignedAccounts(initialSeries));
   const [bulkAccountBySeason, setBulkAccountBySeason] = useState({}); // { seasonNum: accountId }
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -37,17 +52,8 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
 
   function selectSeries(series) {
     setSelected(series);
-    setForm({
-      name: series.name,
-      year: series.year ?? '',
-      genre: series.genre || '',
-      letterboxd_url: series.letterboxd_url || '',
-    });
-    const epAcc = {};
-    series.episodes.forEach((ep) => {
-      epAcc[ep.id] = ep.account_id || '';
-    });
-    setEpisodeAccounts(epAcc);
+    setForm(seriesForm(series));
+    setEpisodeAccounts(assignedAccounts(series));
     setBulkAccountBySeason({});
     setQuery('');
     setError('');
@@ -191,7 +197,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
     setSuccessMsg(
       `${addEpisodeCount} episode${addEpisodeCount > 1 ? 's' : ''} added to ${addSeasonPadded}.`
     );
-    onChanged?.();
+    onChanged?.({ resetEditor: true });
     // Re-select to refresh `selected` with the newly added episodes once
     // the parent's data refresh completes and passes updated seriesList in.
     setSelected(null);
@@ -214,6 +220,9 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
         year: form.year ? Number(form.year) : null,
         genre: form.genre || null,
         letterboxd_url: form.letterboxd_url || null,
+        ...(Object.hasOwn(selected, 'poster_path') && form.poster_path !== (selected.poster_path || '')
+          ? { poster_path: form.poster_path || null }
+          : {}),
       })
       .eq('id', selected.id);
 
@@ -242,6 +251,14 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
 
     setSaving(false);
     setSuccessMsg('Saved.');
+    setSelected({
+      ...selected,
+      ...(Object.hasOwn(selected, 'poster_path') ? { poster_path: form.poster_path || null } : {}),
+      episodes: selected.episodes.map((episode) => ({
+        ...episode,
+        account_id: episodeAccounts[episode.id] || null,
+      })),
+    });
     onChanged?.();
   }
 
@@ -260,7 +277,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
     setConfirmingDeleteSeason(null);
     setSelected(null);
     setForm(null);
-    onChanged?.();
+    onChanged?.({ resetEditor: true });
   }
 
   async function handleDeleteSeries() {
@@ -282,14 +299,14 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
     setConfirmingDeleteSeries(false);
     setSelected(null);
     setForm(null);
-    onChanged?.();
+    onChanged?.({ resetEditor: true });
   }
 
   const profiles = [...new Set(accounts.map((a) => a.profile))].sort();
 
   return (
     <div>
-      <div className="relative">
+      {!initialSeries && <div className="relative">
         <input
           type="text"
           placeholder="Search a series to edit…"
@@ -314,12 +331,21 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
             ))}
           </div>
         )}
-      </div>
+      </div>}
 
       {form && selected && (
         <form onSubmit={handleSave} className="flex flex-col gap-4 mt-4">
           {error && <Banner type="error">{error}</Banner>}
           {successMsg && <Banner type="success">{successMsg}</Banner>}
+
+          <SeriesPosterPicker
+            key={selected.id}
+            title={form.name}
+            year={form.year}
+            value={form.poster_path}
+            onChange={(posterPath) => update('poster_path', posterPath)}
+            canSave={Object.hasOwn(selected, 'poster_path')}
+          />
 
           <div className="flex gap-2">
             <Field label="Series name" className="flex-1">

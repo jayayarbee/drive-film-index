@@ -1,8 +1,15 @@
-import { getSeriesWithEpisodes } from '@/lib/data';
-import SeriesCard from '@/components/SeriesCard';
+import { getAccounts, getDistinctProfiles, getSeriesWithEpisodes } from '@/lib/data';
+import FilmTable from '@/components/FilmTable';
 
 export default async function SeriesPage() {
-  const series = await getSeriesWithEpisodes();
+  const [series, accounts] = await Promise.all([getSeriesWithEpisodes(), getAccounts()]);
+  const items = series.map((show) => ({
+    ...show,
+    title: show.name,
+    accountIds: [...new Set(show.episodes.map((episode) => episode.account_id).filter(Boolean))].sort(),
+    profiles: [...new Set(show.episodes.map((episode) => episode.accounts?.profile).filter(Boolean))].sort(),
+    languages: [...new Set(show.episodes.map((episode) => episode.language).filter(Boolean))].sort(),
+  }));
 
   return (
     <div>
@@ -19,11 +26,7 @@ export default async function SeriesPage() {
           </p>
         </div>
       ) : (
-        <div className="flex flex-col gap-3">
-          {series.map((s) => (
-            <SeriesCard key={s.id} series={s} />
-          ))}
-        </div>
+        <FilmTable films={items} accounts={accounts} profiles={getDistinctProfiles(accounts)} seriesMode />
       )}
     </div>
   );

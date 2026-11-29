@@ -4,19 +4,20 @@ export async function GET(request) {
   const { searchParams } = new URL(request.url);
   const title = searchParams.get('title')?.trim();
   const year = searchParams.get('year');
+  const type = searchParams.get('type') ?? 'movie';
 
   if (!title) {
     return Response.json({ error: 'title is required' }, { status: 400 });
   }
-  if (title.length > 250 || (year !== null && !/^\d{4}$/.test(year))) {
-    return Response.json({ error: 'Invalid title or year' }, { status: 400 });
+  if (title.length > 250 || (year !== null && !/^\d{4}$/.test(year)) || !['movie', 'tv'].includes(type)) {
+    return Response.json({ error: 'Invalid title, year or media type' }, { status: 400 });
   }
   if (!process.env.TMDB_API_KEY) {
     return Response.json({ error: 'TMDB_API_KEY not configured' }, { status: 500 });
   }
 
   try {
-    const url = new URL(`${TMDB_BASE}/search/movie`);
+    const url = new URL(`${TMDB_BASE}/search/${type}`);
     url.searchParams.set('query', title);
     // Deliberately NOT sending `year` to TMDB — its year param is a hard
     // filter, not a hint, so a film indexed under a different year there
@@ -39,14 +40,18 @@ export async function GET(request) {
 
     const data = await res.json();
     let results = data.results || [];
+    const releaseYear = (item) => {
+      const date = type === 'tv' ? item.first_air_date : item.release_date;
+      return date ? Number(date.slice(0, 4)) : null;
+    };
 
     // If a year was supplied, use it to sort the best guess first —
     // without dropping any candidates the way TMDB's own year filter would.
     if (year) {
       const targetYear = Number(year);
       results = [...results].sort((a, b) => {
-        const yA = a.release_date ? new Date(a.release_date).getFullYear() : null;
-        const yB = b.release_date ? new Date(b.release_date).getFullYear() : null;
+        const yA = releaseYear(a);
+        const yB = releaseYear(b);
         const scoreA = yA === targetYear ? 0 : 1;
         const scoreB = yB === targetYear ? 0 : 1;
         return scoreA - scoreB;
@@ -65,8 +70,8 @@ export async function GET(request) {
     return Response.json({
       results: results.map((film) => ({
         tmdb_id: film.id,
-        title: film.title,
-        year: film.release_date ? new Date(film.release_date).getFullYear() : null,
+        title: type === 'tv' ? film.name : film.title,
+        year: releaseYear(film),
         original_language: film.original_language,
         poster_path: film.poster_path,
         poster_thumb: film.poster_path

@@ -37,7 +37,7 @@ export default function LoginPage() {
   return (
     <main className="flex-1 flex items-center justify-center px-4 py-8 login-screen">
       <div className="w-full max-w-sm">
-        <div className="flex justify-end mb-4"><ThemeControl/></div>
+        <div className="login-appearance"><ThemeControl iconOnly /></div>
         <div className="text-center mb-8">
           <h1 className="font-display text-3xl font-black text-accent mb-1">
             Drive Film Index

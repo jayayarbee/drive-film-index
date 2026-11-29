@@ -4,13 +4,15 @@ import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AccountBadge from './AccountBadge';
 import FilmDetailPanel from './FilmDetailPanel';
+import SeriesDetailPanel from './SeriesDetailPanel';
 
 const PAGE_SIZE = 50;
 
-export default function FilmTable({ films, accounts = [], profiles, onChanged }) {
+export default function FilmTable({ films, accounts = [], profiles, onChanged, seriesMode = false }) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const handleChanged = onChanged ?? (() => router.refresh());
+  const itemLabel = seriesMode ? 'series' : 'films';
   const [search, setSearch] = useState('');
   const [sort,setSort]=useState('title');
   const [genre,setGenre]=useState('');
@@ -45,7 +47,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   function setView(next) { updateUrl(1, next); }
 
   const languages = useMemo(
-    () => [...new Set(films.map((f) => f.language).filter(Boolean))].sort(),
+    () => [...new Set(films.flatMap((f) => f.languages ?? [f.language]).filter(Boolean))].sort(),
     [films]
   );
 
@@ -54,8 +56,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
     return films.filter((f) => {
       if(genre && !(f.genre||'').split(',').map(g=>g.trim()).includes(genre)) return false;
       if (q && !f.title.toLowerCase().includes(q)) return false;
-      if (profileFilter && f.accounts?.profile !== profileFilter) return false;
-      if (langFilter && f.language !== langFilter) return false;
+      if (profileFilter && !(f.profiles ?? [f.accounts?.profile]).includes(profileFilter)) return false;
+      if (langFilter && !(f.languages ?? [f.language]).includes(langFilter)) return false;
       if (yearFrom && (!f.year || f.year < Number(yearFrom))) return false;
       if (yearTo && (!f.year || f.year > Number(yearTo))) return false;
       return true;
@@ -72,6 +74,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   function resetPage() {
     setPage(1);
   }
+  const selectedItem = films.find((item) => item.id === selected?.id);
 
   return (
     <div className="flex flex-col gap-3">
@@ -79,13 +82,13 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
       <div className="flex flex-wrap gap-2 items-center">
         <input
           type="text"
-          placeholder="Search films…"
+          placeholder={`Search ${itemLabel}…`}
           value={search}
           onChange={(e) => {
             setSearch(e.target.value);
             resetPage();
           }}
-          aria-label="Search films"
+          aria-label={`Search ${itemLabel}`}
           className="flex-1 min-w-[180px] bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors"
         />
         <select
@@ -143,9 +146,9 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
           className="w-28 bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent"
         />
         <select aria-label="Genre" value={genre} onChange={e=>{setGenre(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select>
-        <select aria-label="Sort films" value={sort} onChange={e=>{setSort(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="title">Title A–Z</option><option value="year">Newest year</option><option value="recent">Recently added</option></select>
+        <select aria-label={`Sort ${itemLabel}`} value={sort} onChange={e=>{setSort(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="title">Title A–Z</option><option value="year">Newest year</option><option value="recent">Recently added</option></select>
         <span className="font-mono text-xs text-muted whitespace-nowrap">
-          {filtered.length} film{filtered.length !== 1 ? 's' : ''}
+          {filtered.length} {seriesMode ? 'series' : filtered.length === 1 ? 'film' : 'films'}
         </span>
 
         <div className="flex border border-border rounded-md overflow-hidden">
@@ -178,7 +181,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
             ))}
             {pageItems.length === 0 && (
               <div className="col-span-full text-center py-10 text-muted">
-                No films match your filters.
+                No {itemLabel} match your filters.
               </div>
             )}
           </div>
@@ -212,18 +215,24 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
                 >
                   <td className="px-3 py-2">{film.title}</td>
                   <td className="px-3 py-2 text-muted font-mono">{film.year || '—'}</td>
-                  <td className="px-3 py-2 text-muted">{film.language || '—'}</td>
+                  <td className="px-3 py-2 text-muted">{(film.languages?.join(', ') ?? film.language) || '—'}</td>
                   <td className="px-3 py-2 text-muted">{film.genre || '—'}</td>
                   <td className="px-3 py-2">
-                    <AccountBadge accountId={film.account_id} />
+                    {seriesMode ? (
+                      <div className="flex flex-wrap gap-1">
+                        {film.accountIds.length
+                          ? film.accountIds.map((id) => <AccountBadge key={id} accountId={id} />)
+                          : '—'}
+                      </div>
+                    ) : <AccountBadge accountId={film.account_id} />}
                   </td>
-                  <td className="px-3 py-2 text-muted">{film.accounts?.profile || '—'}</td>
+                  <td className="px-3 py-2 text-muted">{(film.profiles?.join(', ') ?? film.accounts?.profile) || '—'}</td>
                 </tr>
               ))}
               {pageItems.length === 0 && (
                 <tr>
                   <td colSpan={6} className="text-center py-10 text-muted">
-                    No films match your filters.
+                    No {itemLabel} match your filters.
                   </td>
                 </tr>
               )}
@@ -234,18 +243,23 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
       )}
 
       {/* Detail / edit modal — used for both grid and list views */}
-      {selected && (
+      {selectedItem && (
         <div
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
           onClick={() => setSelected(null)}
         >
-          <div onClick={(e) => e.stopPropagation()} className="w-full max-w-sm">
-            <FilmDetailPanel
-              film={films.find((f) => f.id === selected.id) || selected}
+          <div onClick={(e) => e.stopPropagation()} className={seriesMode ? 'w-full max-w-2xl' : 'w-full max-w-sm'}>
+            {seriesMode ? <SeriesDetailPanel
+              series={selectedItem}
               accounts={accounts}
               onClose={() => setSelected(null)}
               onChanged={handleChanged}
-            />
+            /> : <FilmDetailPanel
+              film={selectedItem}
+              accounts={accounts}
+              onClose={() => setSelected(null)}
+              onChanged={handleChanged}
+            />}
           </div>
         </div>
       )}
