@@ -38,7 +38,7 @@ export default function LoginPage() {
   return (
     <main className="flex-1 flex items-center justify-center px-4 py-8 login-screen">
       <div className="w-full max-w-sm">
-        <div className="login-appearance"><ThemeControl iconOnly /></div>
+        <div className="login-appearance"><ThemeControl /></div>
         <div className="text-center mb-8">
           <div className="mb-2 flex justify-center"><BrandMark size={64} /></div>
           <h1 className="font-display text-3xl font-black text-accent mb-1">

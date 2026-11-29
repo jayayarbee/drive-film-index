@@ -256,14 +256,6 @@ body {
   display: grid;
   gap: 8px;
 }
-.theme-select {
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  padding: 8px;
-  background: var(--bg2);
-  color: var(--text);
-  font-size: 13px;
-}
 .mobile-header,
 .mobile-nav,
 .mobile-more {
@@ -412,9 +404,6 @@ textarea {
     font-size: 16px !important;
     min-height: 44px;
   }
-  .theme-select {
-    font-size: 13px !important;
-  }
   .film-table thead {
     display: none;
   }
@@ -498,6 +487,7 @@ progress::-moz-progress-bar {
 .theme-icon {
   position: relative;
   display: grid;
+  flex-shrink: 0;
   width: 44px;
   height: 44px;
   place-items: center;
@@ -605,7 +595,11 @@ body:has(.app-content .fixed.inset-0) {
   }
 
   .desktop-nav[data-collapsed='true']
-    :is(.nav-brand-name, .nav-link span, .theme-select) {
+    :is(.nav-brand-name, .nav-link span) {
     display: none;
+  }
+
+  .desktop-nav[data-collapsed='true'] .theme-icon {
+    margin-inline: auto;
   }
 }
