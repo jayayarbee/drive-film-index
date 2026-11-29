@@ -95,7 +95,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
           .from('series').select('id').eq('name', name).maybeSingle();
         if (lookupError) throw lookupError;
         if (existing) {
-          setError('A series with this name already exists. Open Edit / Delete Series to add seasons or episodes.');
+          setError('A series with this name already exists. Open Edit → Series to add seasons or episodes.');
           return;
         }
 
@@ -167,8 +167,8 @@ export default function AddSeriesForm({ accounts, onAdded }) {
       {error && <Banner type="error">{error}</Banner>}
       {successMsg && <Banner type="success">{successMsg}</Banner>}
 
-      <div className="flex gap-2">
-        <Field label="Series name" className="flex-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+        <Field label="Series name" className="min-w-0">
           <input
             type="text"
             value={form.series_name}
@@ -229,35 +229,38 @@ export default function AddSeriesForm({ accounts, onAdded }) {
 
       {!savedSeries && (
         <p className="text-xs text-muted-dim -mt-2">
-          This is for a brand-new series. Use Edit / Delete Series to add seasons or episodes to an existing one.
+          Use Edit → Series to add seasons or episodes to an existing series.
         </p>
       )}
 
-      <div className="flex gap-2">
-        <Field label="Season number" className="w-32">
-          <input
-            type="number"
-            min="1"
-            value={form.season_number}
-            disabled={saving || Boolean(savedSeries)}
-            onChange={(e) => update('season_number', e.target.value)}
-            className={inputClass}
-            placeholder="1"
-          />
-        </Field>
-        <Field label="Episode count" className="w-32">
-          <input
-            type="number"
-            min="1"
-            value={form.episode_count}
-            disabled={saving || Boolean(savedSeries)}
-            onChange={(e) => update('episode_count', e.target.value)}
-            className={inputClass}
-            placeholder="8"
-          />
-        </Field>
+      <div className="space-y-2 border-t border-border pt-4">
+        <h3 className="text-sm font-medium">Season and episodes</h3>
+        <div className="grid grid-cols-2 gap-2 sm:max-w-xs">
+          <Field label="Season number">
+            <input
+              type="number"
+              min="1"
+              value={form.season_number}
+              disabled={saving || Boolean(savedSeries)}
+              onChange={(e) => update('season_number', e.target.value)}
+              className={inputClass}
+              placeholder="1"
+            />
+          </Field>
+          <Field label="Episode count">
+            <input
+              type="number"
+              min="1"
+              value={form.episode_count}
+              disabled={saving || Boolean(savedSeries)}
+              onChange={(e) => update('episode_count', e.target.value)}
+              className={inputClass}
+              placeholder="8"
+            />
+          </Field>
+        </div>
         {seasonPadded && episodeCount > 0 && (
-          <div className="flex items-end pb-2.5 text-xs text-muted font-mono">
+          <div className="text-xs text-muted font-mono">
             → {seasonPadded}E01 … {seasonPadded}E{String(episodeCount).padStart(2, '0')}
           </div>
         )}
@@ -265,6 +268,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
 
       {episodeCount > 0 && (
         <div className="border border-border rounded-md p-3 bg-bg3/40">
+          <h3 className="mb-2 text-sm font-medium">Storage assignments</h3>
           <div className="flex gap-1 mb-3">
             <button
               type="button"

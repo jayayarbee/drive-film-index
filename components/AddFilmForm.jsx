@@ -123,8 +123,8 @@ export default function AddFilmForm({ accounts, onAdded }) {
       {saveError && <Banner type="error">{saveError}</Banner>}
       {successMsg && <Banner type="success">{successMsg}</Banner>}
 
-      <div className="flex gap-2">
-        <Field label="Title" className="flex-1">
+      <div className="grid grid-cols-[minmax(0,1fr)_6rem] gap-2">
+        <Field label="Title" className="min-w-0">
           <input
             type="text"
             value={form.title}
@@ -245,11 +245,11 @@ export default function AddFilmForm({ accounts, onAdded }) {
         </div>
       )}
 
-      <div className="flex gap-2">
-        <Field label="Language" className="flex-1">
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Language" className="min-w-0">
           <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} />
         </Field>
-        <Field label="Genre" className="flex-1">
+        <Field label="Genre" className="min-w-0">
           <input
             type="text"
             value={form.genre}

@@ -10,18 +10,32 @@ import EditFilmPanel from './EditFilmPanel';
 import EditSeriesPanel from './EditSeriesPanel';
 import EditAccountPanel from './EditAccountPanel';
 
-const TABS = [
-  { id: 'add-film', label: 'Add Film' },
-  { id: 'add-series', label: 'Add Series' },
-  { id: 'add-account', label: 'Add Account' },
-  { id: 'edit-film', label: 'Edit / Delete Film' },
-  { id: 'edit-series', label: 'Edit / Delete Series' },
-  { id: 'edit-account', label: 'Edit / Delete Account' },
-];
+const ACTIONS = [['add', 'Add'], ['edit', 'Edit']];
+const TYPES = [['film', 'Film'], ['series', 'Series'], ['account', 'Account']];
+
+function Options({ label, items, value, onChange }) {
+  return (
+    <div role="group" aria-label={label} className="inline-flex rounded-lg border border-border bg-bg2 p-1">
+      {items.map(([id, text]) => (
+        <button
+          key={id}
+          type="button"
+          aria-pressed={value === id}
+          onClick={() => onChange(id)}
+          className="min-h-10 rounded-md px-3 text-sm text-muted hover:text-text aria-pressed:bg-bg3 aria-pressed:font-medium aria-pressed:text-text"
+        >
+          {text}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 export default function ManageClient({ initialAccounts, initialFilms, initialSeries }) {
   const [refreshError,setRefreshError]=useState('');
-  const [tab, setTab] = useState('add-film');
+  const [action, setAction] = useState('add');
+  const [type, setType] = useState('film');
+  const tab = `${action}-${type}`;
   const [accounts, setAccounts] = useState(initialAccounts);
   const [films, setFilms] = useState(initialFilms);
   const [series, setSeries] = useState(initialSeries);
@@ -33,27 +47,18 @@ export default function ManageClient({ initialAccounts, initialFilms, initialSer
   }, []);
 
   return (
-    <div>
-      <h1 className="font-display text-2xl font-bold mb-4">Manage</h1>
-
-      <div className="flex gap-1 mb-5 border-b border-border overflow-x-auto">
-        {TABS.map((t) => (
-          <button
-            key={t.id}
-            onClick={() => setTab(t.id)}
-            className={`px-4 py-2.5 text-xs uppercase tracking-wider font-medium border-b-2 transition-colors whitespace-nowrap ${
-              tab === t.id
-                ? 'text-accent border-accent'
-                : 'text-muted border-transparent hover:text-text'
-            }`}
-          >
-            {t.label}
-          </button>
-        ))}
+    <div className="max-w-2xl space-y-4">
+      <h1 className="font-display text-2xl font-bold">Manage</h1>
+      <div className="flex flex-wrap items-center gap-2">
+        <Options label="Action" items={ACTIONS} value={action} onChange={setAction} />
+        <Options label="Record type" items={TYPES} value={type} onChange={setType} />
       </div>
 
-      {refreshError&&<p role="alert" className="text-danger text-sm mb-4">{refreshError}</p>}
-      <div className="max-w-xl">
+      <section aria-labelledby="manage-form-title" className="rounded-xl border border-border bg-bg2 p-3 sm:p-5">
+        <h2 id="manage-form-title" className="mb-4 text-base font-semibold">
+          {`${action === 'add' ? 'Add' : 'Edit'} ${type}`}
+        </h2>
+        {refreshError && <p role="alert" className="mb-3 text-sm text-danger">{refreshError}</p>}
         {tab === 'add-film' && (
           <AddFilmForm accounts={accounts} onAdded={refresh} />
         )}
@@ -74,7 +79,7 @@ export default function ManageClient({ initialAccounts, initialFilms, initialSer
         {tab === 'edit-account' && (
           <EditAccountPanel accounts={accounts} onChanged={refresh} />
         )}
-      </div>
+      </section>
     </div>
   );
 }

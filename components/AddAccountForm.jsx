@@ -68,8 +68,8 @@ export default function AddAccountForm({ onAdded }) {
       {error && <Banner type="error">{error}</Banner>}
       {successMsg && <Banner type="success">{successMsg}</Banner>}
 
-      <div className="flex gap-2">
-        <Field label="Account ID" className="w-32">
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-[7rem_7rem_minmax(0,1fr)]">
+        <Field label="Account ID">
           <input
             type="text"
             value={form.id}
@@ -79,12 +79,12 @@ export default function AddAccountForm({ onAdded }) {
             required
           />
         </Field>
-        <Field label="Profile (auto)" className="w-24">
+        <Field label="Profile (auto)">
           <div className={`${inputClass} flex items-center text-muted`}>
             {detectedProfile || '—'}
           </div>
         </Field>
-        <Field label="Email" className="flex-1">
+        <Field label="Email" className="col-span-2 min-w-0 sm:col-span-1">
           <input
             type="email"
             value={form.email}
@@ -94,8 +94,8 @@ export default function AddAccountForm({ onAdded }) {
         </Field>
       </div>
 
-      <div className="flex gap-2 items-end">
-        <Field label="Used GB" className="w-28">
+      <div className="grid grid-cols-2 items-end gap-2 sm:grid-cols-[7rem_7rem_minmax(0,1fr)]">
+        <Field label="Used GB">
           <input
             type="number"
             step="0.1"
@@ -106,12 +106,12 @@ export default function AddAccountForm({ onAdded }) {
             className={inputClass}
           />
         </Field>
-        <Field label="Free GB (auto)" className="w-28">
+        <Field label="Free GB (auto)">
           <div className={`${inputClass} flex items-center text-muted`}>
             {freeGb.toFixed(1)}
           </div>
         </Field>
-        <label className="flex items-center gap-2 text-sm cursor-pointer pb-2.5">
+        <label className="col-span-2 flex cursor-pointer items-center gap-2 py-2 text-sm sm:col-span-1">
           <input
             type="checkbox"
             checked={form.two_fa}
