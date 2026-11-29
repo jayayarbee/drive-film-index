@@ -28,20 +28,12 @@ export default async function DashboardPage() {
   ];
   return (
     <div className="dashboard">
-      <div className="flex items-start justify-between gap-3 mb-6">
-        <div>
-          <p className="text-xs text-muted mb-2">Workspace / Overview</p>
-          <h1 className="font-display text-3xl font-bold">Overview</h1>
-          <p className="text-sm text-muted mt-1">
-            Your personal media library.
-          </p>
-        </div>
-        <Link
-          className="bg-accent text-bg rounded-lg px-4 py-2.5 text-sm font-medium shrink-0"
-          href="/manage"
-        >
-          + Add item
-        </Link>
+      <div className="mb-6">
+        <p className="text-xs text-muted mb-2">Workspace / Overview</p>
+        <h1 className="font-display text-3xl font-bold">Overview</h1>
+        <p className="text-sm text-muted mt-1">
+          Your personal media library.
+        </p>
       </div>
       <div className="metric-grid">
         {metrics.map(([label, value, href, sub]) => (

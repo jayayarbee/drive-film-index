@@ -47,20 +47,22 @@ export default function RecentAdditions({ entries }) {
         const added = `${count} ${count === 1 ? unit : unit === 'entry' ? 'entries' : 'episodes'} added`;
         return (
           <details key={entry.key} className="group">
-            <summary className="flex cursor-pointer list-none items-start gap-3 px-4 py-3 hover:bg-bg3/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
+            <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-3 hover:bg-bg3/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent [&::-webkit-details-marker]:hidden">
               <Poster path={entry.poster_path} />
               <span className="min-w-0 flex-1 self-center">
                 <span className="block break-words text-sm font-medium">{entry.title}</span>
                 <span className="mt-0.5 block text-xs text-muted">
                   {[entry.year, seasons, added].filter(Boolean).join(' · ')}
                 </span>
-                <span className="mt-1.5 flex flex-wrap gap-1">
+              </span>
+              <span className="flex max-w-[40%] shrink-0 items-center gap-1.5">
+                <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0 text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none">
+                  <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
+                </svg>
+                <span className="flex min-w-0 flex-wrap justify-end gap-1">
                   {entry.accountIds.map((id) => <AccountBadge key={id ?? 'unassigned'} accountId={id} />)}
                 </span>
               </span>
-              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" className="shrink-0 self-center text-muted transition-transform group-open:rotate-180 motion-reduce:transition-none">
-                <path d="m6 9 6 6 6-6" strokeLinecap="round" strokeLinejoin="round" />
-              </svg>
             </summary>
             <div className="border-t border-border bg-bg3/30 px-4 py-2">
               {entry.seasons.map(({ number, episodes }) => (

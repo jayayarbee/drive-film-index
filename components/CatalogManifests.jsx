@@ -4,11 +4,11 @@ import { useState } from 'react';
 
 const MANIFESTS = [
   {
-    label: 'Archive manifest',
+    label: 'Archive Catalogue Addon Manifest',
     url: 'https://letterboxd-strem.adamschmidt134.workers.dev/manifest.json',
   },
   {
-    label: 'GDrive manifest',
+    label: 'Google Drive Addon Manifest',
     url: 'https://stremio-gdrive.bluraycinema-kl.workers.dev/manifest.json',
   },
 ];
@@ -27,20 +27,20 @@ export default function CatalogManifests() {
   }
 
   return (
-    <div className="flex flex-col gap-4 max-w-xl">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-muted">
         Stremio addon manifest URLs for this library. Copy and paste into Stremio&apos;s
         &ldquo;Add addon by URL&rdquo; field.
       </p>
-      <div className="flex flex-col gap-2">
+      <div className="grid auto-rows-fr grid-cols-1 gap-2 md:grid-cols-2">
         {MANIFESTS.map((m, idx) => (
           <div
             key={m.url}
-            className="flex items-center gap-3 bg-bg2 border border-border rounded-lg px-4 py-3"
+            className="flex min-w-0 items-center gap-3 bg-bg2 border border-border rounded-lg px-4 py-3"
           >
             <div className="flex-1 min-w-0">
               <p className="text-sm font-medium">{m.label}</p>
-              <p className="text-xs text-muted-dim font-mono truncate">{m.url}</p>
+              <p className="text-xs text-muted-dim font-mono [overflow-wrap:anywhere]">{m.url}</p>
             </div>
             <button
               type="button"
