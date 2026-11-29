@@ -7,7 +7,6 @@ import {
   getSeriesCount,
 } from '@/lib/data';
 import RecentAdditions from '@/components/RecentAdditions';
-import ArchiveStatus from '@/components/ArchiveStatus';
 import QuickAddButton from '@/components/QuickAddButton';
 import { storageTotals } from '@/lib/storage';
 export default async function DashboardPage() {
@@ -48,56 +47,42 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
-      <div className="dashboard-split">
-        <section className="section-card">
-          <div className="flex justify-between items-center gap-2 mb-3">
-            <h2 className="font-medium">Storage utilisation</h2>
-            <Link
-              href="/storage"
-              className="text-xs text-muted hover:underline"
-            >
-              Details ↗
-            </Link>
-          </div>
-          <div className="flex flex-wrap gap-1 items-baseline">
-            <span className="metric-value">{used.toFixed(0)}</span>
-            <span className="text-muted text-sm">
-              {' '}
-              / {capacity.toFixed(0)} GB
-            </span>
-          </div>
-          <div className="h-2 rounded-full overflow-hidden bg-bg3 mt-4">
-            <div
-              className="h-full rounded-full"
-              style={{
-                width: `${Math.min(100, pct)}%`,
-                background:
-                  pct >= 95
-                    ? 'var(--danger)'
-                    : pct >= 80
-                      ? 'var(--warn)'
-                      : 'var(--good)',
-              }}
-            />
-          </div>
-          <div className="flex justify-between gap-2 text-xs mt-3 text-muted">
-            <span>{free.toFixed(1)} GB available</span>
-            <span>{pct.toFixed(1)}% used</span>
-          </div>
-        </section>
-        <section className="section-card">
-          <h2 className="font-medium">Archive catalogue</h2>
-          <p className="text-sm text-muted mt-2">
-            <ArchiveStatus />
-          </p>
+      <section className="section-card mt-4 mb-7">
+        <div className="flex justify-between items-center gap-2 mb-3">
+          <h2 className="font-medium">Storage utilisation</h2>
           <Link
-            href="/archive"
-            className="mt-4 inline-flex border border-border rounded-lg px-3 py-2 text-sm hover:bg-bg3"
+            href="/storage"
+            className="text-xs text-muted hover:underline"
           >
-            Open Archive manager ↗
+            Details ↗
           </Link>
-        </section>
-      </div>
+        </div>
+        <div className="flex flex-wrap gap-1 items-baseline">
+          <span className="metric-value">{used.toFixed(0)}</span>
+          <span className="text-muted text-sm">
+            {' '}
+            / {capacity.toFixed(0)} GB
+          </span>
+        </div>
+        <div className="h-2 rounded-full overflow-hidden bg-bg3 mt-4">
+          <div
+            className="h-full rounded-full"
+            style={{
+              width: `${Math.min(100, pct)}%`,
+              background:
+                pct >= 95
+                  ? 'var(--danger)'
+                  : pct >= 80
+                    ? 'var(--warn)'
+                    : 'var(--good)',
+            }}
+          />
+        </div>
+        <div className="flex justify-between gap-2 text-xs mt-3 text-muted">
+          <span>{free.toFixed(1)} GB available</span>
+          <span>{pct.toFixed(1)}% used</span>
+        </div>
+      </section>
       <section>
         <div className="flex justify-between items-center mb-3">
           <h2 className="font-display text-lg font-bold">Recent additions</h2>

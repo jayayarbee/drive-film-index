@@ -304,12 +304,6 @@ body {
   padding: 18px;
   min-width: 0;
 }
-.dashboard-split {
-  display: grid;
-  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
-  gap: 16px;
-  margin: 16px 0 28px;
-}
 .quick-add {
   bottom: 24px !important;
 }
@@ -489,10 +483,6 @@ textarea {
   .metric-value {
     font-size: 27px;
   }
-  .dashboard-split {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
-  }
   .quick-add {
     bottom: calc(80px + env(safe-area-inset-bottom)) !important;
   }
@@ -629,9 +619,6 @@ body:has(.app-content .fixed.inset-0) {
   }
   .app-content {
     padding: 24px;
-  }
-  .dashboard-split {
-    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 767px) {
