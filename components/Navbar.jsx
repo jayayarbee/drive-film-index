@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import ThemeControl from './ThemeControl';
 import BrandMark from './BrandMark';
+const searchItem = ['/search', 'Search library', 'M15.5 15.5 21 21 M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0'];
 const items = [
   ['/', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   [
@@ -75,6 +76,7 @@ export default function Navbar() {
           <BrandMark />
           <span className="nav-brand-name">Drive Media Index</span>
         </Link>
+        {nav(searchItem)}
         {items.map(nav)}
         <div className="nav-bottom">
           <button
@@ -120,7 +122,7 @@ export default function Navbar() {
       </nav>
       {more && (
         <div className="mobile-more">
-          {[items[2], items[5], items[6]].map(nav)}
+          {[searchItem, items[2], items[5], items[6]].map(nav)}
           <button className="nav-link" onClick={signOut}>
             Sign out
           </button>

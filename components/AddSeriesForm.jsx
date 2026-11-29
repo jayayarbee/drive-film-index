@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import LanguageInput from './LanguageInput';
 import SeriesPosterPicker from './SeriesPosterPicker';
+import { readAll } from '@/lib/paged-query';
 
 const initialState = {
   series_name: '',
@@ -22,6 +23,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
   const [singleAccount, setSingleAccount] = useState('');
   const [perEpisodeAccounts, setPerEpisodeAccounts] = useState({}); // { 1: 'F01', 2: 'F01', ... }
   const [saving, setSaving] = useState(false);
+  const [savedSeries, setSavedSeries] = useState(null);
   const [error, setError] = useState('');
   const [successMsg, setSuccessMsg] = useState('');
 
@@ -84,79 +86,80 @@ export default function AddSeriesForm({ accounts, onAdded }) {
     }
 
     setSaving(true);
-    const supabase = createClient();
+    let series = savedSeries;
+    try {
+      const supabase = createClient();
+      const name = form.series_name.trim();
+      if (!series) {
+        const { data: existing, error: lookupError } = await supabase
+          .from('series').select('id').eq('name', name).maybeSingle();
+        if (lookupError) throw lookupError;
+        if (existing) {
+          setError('A series with this name already exists. Open Edit / Delete Series to add seasons or episodes.');
+          return;
+        }
 
-    // Add Series is for brand-new series only — if this name already
-    // exists, refuse rather than silently merging into it. Adding seasons
-    // or episodes to an existing series happens in Edit/Delete Series.
-    const { data: existing, error: lookupError } = await supabase
-      .from('series')
-      .select('id')
-      .eq('name', form.series_name.trim())
-      .maybeSingle();
+        const { data, error: seriesError } = await supabase
+          .from('series')
+          .insert({
+            name,
+            year: form.year ? Number(form.year) : null,
+            genre: form.genre || null,
+            letterboxd_url: form.series_url || null,
+            ...(form.poster_path ? { poster_path: form.poster_path } : {}),
+          })
+          .select('id')
+          .single();
+        if (seriesError) throw seriesError;
+        series = data;
+        setSavedSeries(series);
+      }
 
-    if (lookupError) {
-      setSaving(false);
-      setError(lookupError.message);
-      return;
-    }
-    if (existing) {
-      setSaving(false);
-      setError(
-        `"${form.series_name.trim()}" already exists. Use the Edit / Delete Series tab to add a season or more episodes to it.`
-      );
-      return;
-    }
+      // On retry, an earlier request may have committed even if its response
+      // was interrupted. Existing episodes keep their original assignments.
+      const existingEpisodes = savedSeries ? await readAll(() => supabase
+        .from('films')
+        .select('episode_info')
+        .eq('series_id', series.id)
+        .eq('is_series', true)
+        .eq('season_number', seasonNum)
+        .order('id')) : [];
+      const recorded = new Set(existingEpisodes.map(({ episode_info }) => episode_info));
+      const rows = [];
+      for (let i = 1; i <= episodeCount; i++) {
+        const episodeInfo = seasonPadded + 'E' + String(i).padStart(2, '0');
+        if (recorded.has(episodeInfo)) continue;
+        rows.push({
+          title: name + ' ' + episodeInfo,
+          is_series: true,
+          series_id: series.id,
+          season_number: seasonNum,
+          episode_info: episodeInfo,
+          language: form.language.trim() || null,
+          account_id: accountFor(i),
+        });
+      }
 
-    const { data: seriesRow, error: seriesError } = await supabase
-      .from('series')
-      .insert({
-        name: form.series_name.trim(),
-        year: form.year ? Number(form.year) : null,
-        genre: form.genre || null,
-        letterboxd_url: form.series_url || null,
-        ...(form.poster_path ? { poster_path: form.poster_path } : {}),
-      })
-      .select()
-      .single();
+      if (rows.length) {
+        const { error: insertError } = await supabase.from('films').insert(rows);
+        if (insertError) throw insertError;
+      }
 
-    if (seriesError) {
-      setSaving(false);
-      setError(seriesError.message);
-      return;
-    }
-
-    const rows = [];
-    for (let i = 1; i <= episodeCount; i++) {
-      const epCode = `${seasonPadded}E${String(i).padStart(2, '0')}`;
-      rows.push({
-        title: `${form.series_name.trim()} ${epCode}`,
-        is_series: true,
-        series_id: seriesRow.id,
-        season_number: seasonNum,
-        episode_info: epCode,
-        language: form.language.trim() || null,
-        account_id: accountFor(i),
-      });
-    }
-
-    const { error: insertError } = await supabase.from('films').insert(rows);
-    setSaving(false);
-
-    if (insertError) {
+      setSuccessMsg('Series and ' + episodeCount + (episodeCount === 1 ? ' episode' : ' episodes') + ' saved.');
+      setSavedSeries(null);
+      setForm(initialState);
+      setSingleAccount('');
+      setPerEpisodeAccounts({});
+      setMode('single');
       onAdded?.();
-      setError(`Series was created, but episode insertion failed: ${insertError.message}. Open Edit / Delete Series to review and add any missing episodes.`);
-      return;
+    } catch (failure) {
+      const message = failure?.message || 'Please try again.';
+      setError(series
+        ? 'Series record saved. Episode saving could not be confirmed. Retry to save any missing episodes. ' + message
+        : 'Series creation could not be confirmed. Your entries are still in this form. ' + message);
+    } finally {
+      setSaving(false);
     }
-
-    setSuccessMsg(
-      `${episodeCount} episode${episodeCount > 1 ? 's' : ''} of "${form.series_name}" ${seasonPadded} added.`
-    );
-    setForm(initialState);
-    setSingleAccount('');
-    setPerEpisodeAccounts({});
-    setMode('single');
-    onAdded?.();
   }
 
   return (
@@ -169,6 +172,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
           <input
             type="text"
             value={form.series_name}
+            disabled={saving || Boolean(savedSeries)}
             onChange={(e) => update('series_name', e.target.value)}
             className={inputClass}
             placeholder="Every Year After"
@@ -180,6 +184,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
           <input
             type="number"
             value={form.year}
+            disabled={saving || Boolean(savedSeries)}
             onChange={(e) => update('year', e.target.value)}
             className={`${inputClass} w-24`}
           />
@@ -188,12 +193,13 @@ export default function AddSeriesForm({ accounts, onAdded }) {
 
       <div className="grid grid-cols-2 gap-2">
         <Field label="Language" className="min-w-0">
-          <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} />
+          <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} disabled={saving || Boolean(savedSeries)} />
         </Field>
         <Field label="Genre" className="min-w-0">
           <input
             type="text"
             value={form.genre}
+            disabled={saving || Boolean(savedSeries)}
             onChange={(e) => update('genre', e.target.value)}
             className={inputClass}
             placeholder="Drama, Romance"
@@ -207,21 +213,25 @@ export default function AddSeriesForm({ accounts, onAdded }) {
         year={form.year}
         value={form.poster_path}
         onChange={(posterPath) => update('poster_path', posterPath)}
-        canSave
+        canSave={!saving && !savedSeries}
+        unavailableMessage=""
       />
 
       <Field label="Series URL">
         <input
           type="text"
           value={form.series_url}
+          disabled={saving || Boolean(savedSeries)}
           onChange={(e) => update('series_url', e.target.value)}
           className={inputClass}
         />
       </Field>
 
-      <p className="text-xs text-muted-dim -mt-2">
-        This is for a brand-new series. To add a season or episodes to an existing one, use Edit / Delete Series.
-      </p>
+      {!savedSeries && (
+        <p className="text-xs text-muted-dim -mt-2">
+          This is for a brand-new series. Use Edit / Delete Series to add seasons or episodes to an existing one.
+        </p>
+      )}
 
       <div className="flex gap-2">
         <Field label="Season number" className="w-32">
@@ -229,6 +239,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
             type="number"
             min="1"
             value={form.season_number}
+            disabled={saving || Boolean(savedSeries)}
             onChange={(e) => update('season_number', e.target.value)}
             className={inputClass}
             placeholder="1"
@@ -239,6 +250,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
             type="number"
             min="1"
             value={form.episode_count}
+            disabled={saving || Boolean(savedSeries)}
             onChange={(e) => update('episode_count', e.target.value)}
             className={inputClass}
             placeholder="8"
@@ -340,7 +352,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
         disabled={saving || episodeCount < 1}
         className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
       >
-        {saving ? 'Saving…' : `Add ${episodeCount || ''} episode${episodeCount !== 1 ? 's' : ''}`}
+        {saving ? 'Saving…' : savedSeries ? 'Retry episode save' : `Add ${episodeCount || ''} episode${episodeCount !== 1 ? 's' : ''}`}
       </button>
     </form>
   );
@@ -362,5 +374,5 @@ function Field({ label, children, className = '' }) {
 
 function Banner({ type, children }) {
   const cls = type === 'error' ? 'bg-danger/15 text-danger' : 'bg-good/15 text-good';
-  return <div className={`text-sm rounded-md px-3 py-2 ${cls}`}>{children}</div>;
+  return <div role={type === 'error' ? 'alert' : 'status'} className={`text-sm rounded-md px-3 py-2 ${cls}`}>{children}</div>;
 }

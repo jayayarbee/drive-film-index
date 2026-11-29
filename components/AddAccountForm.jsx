@@ -38,24 +38,24 @@ export default function AddAccountForm({ onAdded }) {
     setSaving(true);
     const supabase = createClient();
 
-    // profile column is auto-set by a DB trigger from `id` — no need to send it
-    const { error: insertError } = await supabase.from('accounts').insert({
-      id,
-      email: form.email.trim() || null,
-      two_fa: form.two_fa,
-      used_gb: usedGb,
-      free_gb: freeGb,
-    });
-
-    setSaving(false);
-
-    if (insertError) {
+    try {
+      const { error: insertError } = await supabase.from('accounts').insert({
+        id,
+        email: form.email.trim() || null,
+        two_fa: form.two_fa,
+        used_gb: usedGb,
+        free_gb: freeGb,
+      });
+      if (insertError) throw insertError;
+    } catch (failure) {
       setError(
-        insertError.code === '23505'
+        failure.code === '23505'
           ? `Account "${id}" already exists.`
-          : insertError.message
+          : `Could not confirm the account was saved. Your entries are still in this form. ${failure.message}`
       );
       return;
+    } finally {
+      setSaving(false);
     }
 
     setSuccessMsg(`Account "${id}" added.`);

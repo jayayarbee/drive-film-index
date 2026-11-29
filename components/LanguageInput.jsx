@@ -5,7 +5,7 @@ import { LANGUAGE_NAMES } from '@/lib/tmdb-languages';
 
 const supportedLanguages = [...new Set(Object.values(LANGUAGE_NAMES))].sort();
 
-export default function LanguageInput({ value, onChange, className }) {
+export default function LanguageInput({ value, onChange, className, disabled }) {
   const listId = useId();
   return (
     <>
@@ -14,6 +14,7 @@ export default function LanguageInput({ value, onChange, className }) {
         aria-label="Language"
         list={listId}
         value={value}
+        disabled={disabled}
         onChange={(event) => onChange(event.target.value)}
         className={className}
         placeholder="Malayalam"

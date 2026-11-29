@@ -100,12 +100,14 @@ export default function AddFilmForm({ accounts, onAdded }) {
       const key=titleKey(payload.title,payload.year), duplicate=candidates.find(f=>key?titleKey(f.title,f.year)===key:f.title.trim().toLowerCase()===payload.title.toLowerCase());
       if(duplicate&&!window.confirm(`A similar film is already indexed (${duplicate.account_id||'unassigned'}). Add another copy?`)){setSaving(false);return;}
     }catch(e){setSaving(false);setSaveError('Could not check for existing entries: '+e.message);return;}
-    const { error } = await supabase.from('films').insert(payload);
-    setSaving(false);
-
-    if (error) {
-      setSaveError(error.message);
+    try {
+      const { error } = await supabase.from('films').insert(payload);
+      if (error) throw error;
+    } catch (failure) {
+      setSaveError(`Could not confirm the film was saved. Your entries are still in this form. ${failure.message}`);
       return;
+    } finally {
+      setSaving(false);
     }
 
     setSuccessMsg(`"${payload.title}" added.`);

@@ -74,7 +74,16 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   function resetPage() {
     setPage(1);
   }
-  const selectedItem = films.find((item) => item.id === selected?.id);
+  const selectedId = selected?.id ?? searchParams.get('item');
+  const selectedItem = films.find((item) => String(item.id) === String(selectedId));
+
+  function closeDetails() {
+    setSelected(null);
+    const url = new URL(window.location.href);
+    if (!url.searchParams.has('item')) return;
+    url.searchParams.delete('item');
+    window.history.replaceState(null, '', url);
+  }
 
   return (
     <div className="flex flex-col gap-3">
@@ -210,7 +219,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
                   tabIndex={0}
                   onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(film)}}}
                   className={`border-b border-bg3 cursor-pointer hover:bg-bg2 transition-colors ${
-                    selected?.id === film.id ? 'bg-bg2' : ''
+                    selectedItem?.id === film.id ? 'bg-bg2' : ''
                   }`}
                 >
                   <td className="px-3 py-2">{film.title}</td>
@@ -246,18 +255,18 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
       {selectedItem && (
         <div
           className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4"
-          onClick={() => setSelected(null)}
+          onClick={closeDetails}
         >
           <div onClick={(e) => e.stopPropagation()} className={seriesMode ? 'w-full max-w-2xl' : 'w-full max-w-sm'}>
             {seriesMode ? <SeriesDetailPanel
               series={selectedItem}
               accounts={accounts}
-              onClose={() => setSelected(null)}
+              onClose={closeDetails}
               onChanged={handleChanged}
             /> : <FilmDetailPanel
               film={selectedItem}
               accounts={accounts}
-              onClose={() => setSelected(null)}
+              onClose={closeDetails}
               onChanged={handleChanged}
             />}
           </div>

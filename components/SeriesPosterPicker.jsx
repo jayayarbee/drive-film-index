@@ -3,7 +3,10 @@
 import Image from 'next/image';
 import { useState } from 'react';
 
-export default function SeriesPosterPicker({ title, year, value, onChange, canSave }) {
+export default function SeriesPosterPicker({
+  title, year, value, onChange, canSave,
+  unavailableMessage = 'Poster selection requires the series poster database update.',
+}) {
   const [results, setResults] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -47,7 +50,7 @@ export default function SeriesPosterPicker({ title, year, value, onChange, canSa
           </button>
         )}
       </div>
-      {!canSave && <p className="text-xs text-muted">Poster selection requires the series poster database update.</p>}
+      {!canSave && unavailableMessage && <p className="text-xs text-muted">{unavailableMessage}</p>}
       {error && <p role="alert" className="text-sm text-danger">{error}</p>}
       {results?.length === 0 && <p role="status" className="text-sm text-muted">No matching posters found.</p>}
       {results?.length > 0 && (
@@ -56,6 +59,7 @@ export default function SeriesPosterPicker({ title, year, value, onChange, canSa
             <button
               key={result.tmdb_id}
               type="button"
+              disabled={!canSave}
               onClick={() => { onChange(result.poster_path); setResults(null); }}
               aria-pressed={result.poster_path === value}
               className="rounded-md border border-border p-2 text-xs hover:bg-bg3"

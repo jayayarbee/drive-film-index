@@ -62,25 +62,27 @@ export default function Reconciliation() {
             ))}
           </div>
           {[
-            ['Catalogue-only candidates', data.catalogOnly],
-            ['Database-only candidates', data.databaseOnly],
-            ['Ambiguous catalogue matches', data.uncertain],
+            ['Catalogue-only candidates', data.catalogOnly, 'Inventory'],
+            ['Database-only candidates', data.databaseOnly, 'Catalogue'],
+            ['Ambiguous catalogue matches', data.uncertain, 'Inventory'],
             ['Possible inventory duplicates', data.duplicateInventory],
             ['Possible catalogue duplicates', data.duplicateCatalogue],
-            ['Database titles without year', data.unknownDatabase],
-          ].map(([k, list]) => (
+            ['Database titles without year', data.unknownDatabase, 'Catalogue'],
+          ].map(([k, list, comparison]) => (
             <details key={k} className="border border-border rounded-lg p-3">
               <summary className="text-sm cursor-pointer">
                 {k} ({list.length})
               </summary>
               <div className="max-h-72 overflow-auto mt-2 divide-y divide-border">
                 {list.map((f, i) => (
-                  <p key={i} className="text-sm py-2 break-words">
-                    {f.title || f.name}{' '}
-                    <span className="text-muted">
-                      {f.year || f.releaseInfo || '—'}
-                    </span>
-                  </p>
+                  <div key={i} className={`gap-1 py-2 text-sm break-words ${comparison ? 'grid sm:grid-cols-2 sm:gap-3' : ''}`}>
+                    <p>{f.title || f.name}{' '}<span className="text-muted">{f.year || f.releaseInfo || '—'}</span></p>
+                    {comparison && (
+                      <p className="text-xs text-muted">
+                        {f.suggestion ? `${comparison} candidate · ${f.suggestion.title} (${f.suggestion.year || '—'})` : 'No close candidate'}
+                      </p>
+                    )}
+                  </div>
                 ))}
               </div>
             </details>

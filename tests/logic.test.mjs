@@ -60,3 +60,14 @@ test('reconciliation flags conflicting release years and duplicates on either si
   assert.deepEqual(result.catalogOnly, []);
   assert.deepEqual(result.databaseOnly, []);
 });
+
+test('reconciliation offers review candidates without changing match counts', () => {
+  const result = reconcile(
+    [{ name: 'A Long Journey', year: 2020 }, { name: 'Unrelated', year: 2018 }],
+    [{ title: 'Long Journey', year: 2021 }, { title: 'Long Journey Returns', year: 2010 }],
+  );
+  assert.equal(result.matched, 0);
+  assert.deepEqual(result.catalogOnly[0].suggestion, { title: 'Long Journey', year: 2021 });
+  assert.equal(result.catalogOnly[1].suggestion, null);
+  assert.deepEqual(result.databaseOnly[0].suggestion, { title: 'A Long Journey', year: 2020 });
+});
