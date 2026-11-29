@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { profileBadgeStyle } from '@/lib/colors';
 import { useRouter } from 'next/navigation';
-import {ACCOUNT_CAPACITY,freeSpace} from '@/lib/storage';
+import { accountStorage } from '@/lib/storage';
 import StorageBar from './StorageBar';
 import AccountDetailModal from './AccountDetailModal';
 
@@ -11,9 +11,8 @@ export default function AccountCard({ account }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const { id, email, two_fa, used_gb } = account;
-  const isEmpty = Number(used_gb) === 0;
-  const total = ACCOUNT_CAPACITY;
-  const pct = total > 0 ? (Number(used_gb) / total) * 100 : 0;
+  const { used, free, capacity, pct } = accountStorage(used_gb);
+  const isEmpty = used === 0;
 
   return (
     <>
@@ -42,12 +41,14 @@ export default function AccountCard({ account }) {
 
       <p className="text-xs text-muted truncate mb-3">{email || 'no email set'}</p>
 
-      <StorageBar usedGb={Number(used_gb)} freeGb={freeSpace(used_gb)} />
-
-      <div className="flex justify-between mt-1.5 font-mono text-xs text-muted">
-        <span>{Number(used_gb).toFixed(2)} GB used</span>
-        <span>{pct.toFixed(0)}%</span>
+      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 font-mono text-xs">
+        <span>{used === null ? `Usage unavailable · ${capacity} GB capacity` : `${used.toFixed(2)} / ${capacity} GB used`}</span>
+        {pct !== null && <span className="text-muted">{pct.toFixed(1)}% utilised</span>}
       </div>
+      <StorageBar pct={pct} />
+      <p className="mt-1.5 font-mono text-xs text-muted">
+        {free === null ? 'Free storage unavailable' : `${free.toFixed(2)} GB free`}
+      </p>
     </button>
     {open && (
       <AccountDetailModal

@@ -4,15 +4,13 @@ function fillColor(pct) {
   return 'var(--good)';
 }
 
-export default function StorageBar({ usedGb, freeGb }) {
-  const total = Math.max(0, usedGb + freeGb);
-  const pct = total > 0 ? Math.max(0, Math.min(100, (usedGb / total) * 100)) : 0;
-
+export default function StorageBar({ pct }) {
+  const fill = Math.max(0, Math.min(100, pct ?? 0));
   return (
-    <div className="bg-bg3 rounded-full h-1.5 overflow-hidden">
+    <div aria-hidden="true" className="bg-bg3 rounded-full h-1.5 overflow-hidden">
       <div
         className="h-full rounded-full transition-all"
-        style={{ width: `${pct}%`, background: fillColor(pct) }}
+        style={{ width: `${fill}%`, background: fillColor(fill) }}
       />
     </div>
   );

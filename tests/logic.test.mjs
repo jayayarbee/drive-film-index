@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validUsed,freeSpace,storageTotals} from '../lib/storage.js';
+import {accountStorage,validUsed,freeSpace,storageTotals} from '../lib/storage.js';
 import {readAll} from '../lib/paged-query.js';
 import {parseEpisodeInfo,lastEpisodeNumber} from '../lib/episodes.js';
 import {titleKey,reconcile} from '../lib/reconcile.js';
@@ -9,6 +9,21 @@ test('fixed 15 GB quota and decimal arithmetic',()=>{
  assert.equal(freeSpace(14.99),.01);assert.equal(freeSpace(15),0);assert.equal(validUsed(-1),false);assert.equal(validUsed(15.01),false);assert.equal(validUsed('no'),false);assert.equal(validUsed('0'),true);
  assert.deepEqual(storageTotals([{used_gb:10,free_gb:999},{used_gb:'14.5',free_gb:0}]),{used:24.5,capacity:30,free:5.5,pct:24.5/30*100});
  assert.deepEqual(storageTotals([]),{used:0,capacity:0,free:0,pct:0});
+});
+
+test('account storage derives decimal availability from the current recorded usage', () => {
+  const before = accountStorage('12.43');
+  assert.equal(before.capacity, 15);
+  assert.equal(before.used, 12.43);
+  assert.equal(before.free, 2.57);
+  assert.equal(before.pct.toFixed(1), '82.9');
+  assert.equal(accountStorage('13.45').free, 1.55);
+  assert.deepEqual(accountStorage(0), { capacity: 15, used: 0, free: 15, pct: 0 });
+  assert.deepEqual(accountStorage(15), { capacity: 15, used: 15, free: 0, pct: 100 });
+  assert.equal(accountStorage(16).free, 0);
+  for (const value of [null, undefined, '', ' ', 'invalid', -1, Infinity]) {
+    assert.deepEqual(accountStorage(value), { capacity: 15, used: null, free: null, pct: null });
+  }
 });
 test('read beyond Supabase default row cap',async()=>{
  const rows=Array.from({length:1251},(_,i)=>({id:i+1}));let requests=0;

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
-import {validUsed,freeSpace} from '@/lib/storage';
+import { accountStorage, validUsed, freeSpace } from '@/lib/storage';
 import { profileBadgeStyle } from '@/lib/colors';
 import StorageBar from './StorageBar';
 import { PencilIcon, XIcon, TrashIcon } from './icons';
@@ -20,6 +20,7 @@ export default function AccountDetailModal({ account, onClose, onChanged, initia
 
   const usedGb = Number(form.used_gb) || 0;
   const freeGb = freeSpace(usedGb);
+  const recordedStorage = accountStorage(account.used_gb);
 
   function startEdit() {
     setForm(toForm(account));
@@ -115,10 +116,10 @@ export default function AccountDetailModal({ account, onClose, onChanged, initia
         {!editing ? (
           <>
             <p className="text-sm text-muted truncate mb-3">{account.email || 'no email set'}</p>
-            <StorageBar usedGb={Number(account.used_gb)} freeGb={freeSpace(account.used_gb)} />
+            <StorageBar pct={recordedStorage.pct} />
             <div className="flex justify-between mt-1.5 font-mono text-xs text-muted mb-3">
-              <span>{Number(account.used_gb).toFixed(2)} GB used</span>
-              <span>{freeSpace(account.used_gb).toFixed(2)} GB free</span>
+              <span>{recordedStorage.used === null ? 'Usage unavailable' : `${recordedStorage.used.toFixed(2)} GB used`}</span>
+              <span>{recordedStorage.free === null ? 'Free storage unavailable' : `${recordedStorage.free.toFixed(2)} GB free`}</span>
             </div>
             <span
               className={`inline-block text-[0.65rem] px-1.5 py-0.5 rounded ${

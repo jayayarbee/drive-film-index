@@ -1,4 +1,5 @@
 import Link from 'next/link';
+import Image from 'next/image';
 import {
   getAccounts,
   getFilmCount,
@@ -121,13 +122,15 @@ export default async function DashboardPage() {
           <div className="bg-bg2 border border-border rounded-xl divide-y divide-border overflow-hidden">
             {recent.map((f) => (
               <div key={f.id} className="flex gap-3 items-center px-4 py-3">
-                <div className="w-9 h-12 rounded bg-bg3 overflow-hidden shrink-0">
+                <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded bg-bg3">
                   {f.poster_path && (
-                    <img
+                    <Image
                       src={`https://image.tmdb.org/t/p/w92${f.poster_path}`}
                       alt=""
-                      loading="lazy"
-                      className="w-full h-full object-cover"
+                      width={40}
+                      height={60}
+                      unoptimized
+                      className="h-full w-full object-contain"
                     />
                   )}
                 </div>
