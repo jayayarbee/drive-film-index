@@ -2,22 +2,23 @@ import "./globals.css";
 import { GeistSans } from "geist/font/sans";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
 export const metadata = {
-  title: "Drive Film Index",
-  description: "Personal film & series library across Google Drive accounts",
+  title: "Drive Media Index",
+  applicationName: "Drive Media Index",
+  description: "Personal media management",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Film Index",
+    title: "DMI",
   },
   icons: {
-    icon: "/icons/icon-512.png",
+    icon: { url: "/icons/dmi-icon-adaptive.svg", type: "image/svg+xml" },
     apple: "/icons/apple-touch-icon.png",
   },
 };
 
 export const viewport = {
-  themeColor: "#101113",
+  themeColor: "#141416",
   viewportFit: "cover",
   initialScale: 1,
   width: "device-width",

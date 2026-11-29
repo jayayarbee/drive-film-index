@@ -1,6 +1,7 @@
 'use client';
 
 import ThemeControl from '@/components/ThemeControl';
+import BrandMark from '@/components/BrandMark';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
@@ -39,10 +40,11 @@ export default function LoginPage() {
       <div className="w-full max-w-sm">
         <div className="login-appearance"><ThemeControl iconOnly /></div>
         <div className="text-center mb-8">
+          <div className="mb-2 flex justify-center"><BrandMark size={64} /></div>
           <h1 className="font-display text-3xl font-black text-accent mb-1">
-            Drive Film Index
+            Drive Media Index
           </h1>
-          <p className="font-mono text-xs text-muted">private library access</p>
+          <p className="text-sm text-muted">Personal media management</p>
         </div>
 
         <form

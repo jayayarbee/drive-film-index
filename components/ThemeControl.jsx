@@ -23,7 +23,7 @@ export default function ThemeControl({ iconOnly = false }) {
         ?.setAttribute(
           'content',
           document.documentElement.dataset.theme === 'dark'
-            ? '#101113'
+            ? '#141416'
             : '#f8f9fa',
         );
     };

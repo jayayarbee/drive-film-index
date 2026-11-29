@@ -1,6 +1,8 @@
-# Drive Film Index
+# Drive Media Index
 
-Personal PWA for tracking a film/series library spread across multiple Google Drive accounts. Single user, private, installable on iPhone and desktop.
+Personal media management for a private film and series library spread across multiple Google Drive accounts. Installable on iPhone and desktop as DMI.
+
+If an existing iPhone Home Screen installation keeps the previous name or icon after reopening, remove that Home Screen installation and add the site again from Safari. Keep the same site URL.
 
 ---
 

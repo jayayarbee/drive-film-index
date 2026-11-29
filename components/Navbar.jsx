@@ -4,6 +4,7 @@ import { usePathname, useRouter } from 'next/navigation';
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import ThemeControl from './ThemeControl';
+import BrandMark from './BrandMark';
 const items = [
   ['/', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   [
@@ -70,9 +71,9 @@ export default function Navbar() {
   return (
     <>
       <aside className="desktop-nav" data-collapsed={collapsed}>
-        <Link href="/" className="brand">
-          <span className="brand-mark">D</span>
-          <span className="nav-brand-name">Drive Film Index</span>
+        <Link href="/" className="brand" aria-label="Drive Media Index home">
+          <BrandMark />
+          <span className="nav-brand-name">Drive Media Index</span>
         </Link>
         {items.map(nav)}
         <div className="nav-bottom">
@@ -100,8 +101,9 @@ export default function Navbar() {
         </div>
       </aside>
       <header className="mobile-header">
-        <Link href="/" className="brand">
-          <span className="brand-mark">D</span>Drive Film Index
+        <Link href="/" className="brand" aria-label="Drive Media Index home">
+          <BrandMark />
+          <span>Drive Media Index</span>
         </Link>
         <ThemeControl />
       </header>

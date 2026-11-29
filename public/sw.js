@@ -1,4 +1,4 @@
-// Minimal service worker for Drive Film Index.
+// Minimal service worker for Drive Media Index.
 //
 // Scope is intentionally narrow: this app's core value is *live* data from
 // Supabase, so we don't try to cache API responses or film/account data —
@@ -7,8 +7,15 @@
 // icons), so the PWA installs cleanly on iOS and doesn't show a broken white
 // screen if the network blips mid-navigation.
 
-const CACHE_NAME = 'dfi-shell-v3';
-const SHELL_ASSETS = ['/offline.html', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
+const CACHE_NAME = 'dfi-shell-v4';
+const SHELL_ASSETS = [
+  '/offline.html',
+  '/icons/icon-192.png',
+  '/icons/icon-512.png',
+  '/icons/apple-touch-icon.png',
+  '/icons/dmi-maskable-512.png',
+  '/icons/dmi-icon-adaptive.svg',
+];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -36,7 +43,7 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(request).catch(async () => {
       const cache = await caches.open(CACHE_NAME);
-      return await cache.match('/offline.html') ?? new Response('Drive Film Index is offline.', {
+      return await cache.match('/offline.html') ?? new Response('Drive Media Index is offline.', {
         status: 503,
         headers: { 'Content-Type': 'text/plain; charset=utf-8' },
       });

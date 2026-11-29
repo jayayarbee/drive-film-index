@@ -1,11 +1,11 @@
 {
-  "name": "Drive Film Index",
-  "short_name": "Film Index",
-  "description": "Personal film & series library across Google Drive accounts",
+  "name": "Drive Media Index",
+  "short_name": "DMI",
+  "description": "Personal media management",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#101113",
-  "theme_color": "#101113",
+  "background_color": "#141416",
+  "theme_color": "#141416",
   "orientation": "any",
   "icons": [
     {
@@ -19,7 +19,7 @@
       "type": "image/png"
     },
     {
-      "src": "/icons/icon-512.png",
+      "src": "/icons/dmi-maskable-512.png",
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "maskable"

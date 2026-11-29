@@ -31,3 +31,43 @@ test('the service worker serves the offline screen only for same-origin GET navi
   assert.equal(dispatch({ url: origin + '/films', mode: 'navigate', method: 'POST' }), undefined);
   assert.equal(dispatch({ url: 'https://other.example/', mode: 'navigate', method: 'GET' }), undefined);
 });
+
+test('the branding update refreshes shell assets and removes only the old app shell', async () => {
+  const source = await readFile(new URL('../public/sw.js', import.meta.url), 'utf8');
+  const handlers = new Map();
+  const installed = [];
+  const deleted = [];
+  const opened = [];
+  let activated = false;
+  let claimed = false;
+  runInNewContext(source, {
+    self: {
+      addEventListener: (name, handler) => handlers.set(name, handler),
+      skipWaiting: async () => { activated = true; },
+      clients: { claim: async () => { claimed = true; } },
+    },
+    Request: class {
+      constructor(url, options) { Object.assign(this, { url, ...options }); }
+    },
+    caches: {
+      open: async (name) => {
+        opened.push(name);
+        return { addAll: async (requests) => { installed.push(...requests); } };
+      },
+      keys: async () => ['dfi-shell-v3', 'dfi-shell-v4', 'other-app'],
+      delete: async (name) => { deleted.push(name); },
+    },
+  });
+  for (const name of ['install', 'activate']) {
+    let pending;
+    handlers.get(name)({ waitUntil: (promise) => { pending = promise; } });
+    await pending;
+  }
+  assert.deepEqual(opened, ['dfi-shell-v4']);
+  assert.deepEqual(deleted, ['dfi-shell-v3']);
+  assert.equal(activated && claimed, true);
+  assert.ok(installed.every(({ cache }) => cache === 'reload'));
+  assert.ok(installed.some(({ url }) => url === '/icons/dmi-maskable-512.png'));
+  assert.ok(installed.some(({ url }) => url === '/icons/apple-touch-icon.png'));
+  assert.ok(installed.every(({ url }) => url === '/offline.html' || url.startsWith('/icons/')));
+});
