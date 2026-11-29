@@ -23,7 +23,7 @@ export default function AccountCard({ account }) {
         isEmpty ? 'account-empty' : ''
       }`}
     >
-      <div className="flex items-center gap-2 mb-3">
+      <div className="mb-2 flex items-center gap-2">
         <span
           className="font-mono text-xs font-medium px-2 py-0.5 rounded"
           style={profileBadgeStyle(account.profile)}
@@ -39,16 +39,17 @@ export default function AccountCard({ account }) {
         </span>
       </div>
 
-      <p className="text-xs text-muted truncate mb-3">{email || 'no email set'}</p>
-
-      <div className="mb-1.5 flex flex-wrap items-baseline justify-between gap-x-2 gap-y-1 font-mono text-xs">
-        <span>{used === null ? `Usage unavailable · ${capacity} GB capacity` : `${used.toFixed(2)} / ${capacity} GB used`}</span>
-        {pct !== null && <span className="text-muted">{pct.toFixed(1)}% utilised</span>}
+      <div className="font-mono text-xs text-muted">
+        <p className="mb-2 truncate">{email || 'no email set'}</p>
+        <p className="mb-1">
+          {used === null ? `Usage unavailable · ${capacity} GB capacity` : `${used.toFixed(2)} / ${capacity} GB used`}
+        </p>
+        <StorageBar pct={pct} />
+        <div className="mt-1 flex items-baseline justify-between gap-2">
+          <span>{free === null ? 'Free storage unavailable' : `${free.toFixed(2)} GB free`}</span>
+          {pct !== null && <span className="shrink-0">{pct.toFixed(1)}%</span>}
+        </div>
       </div>
-      <StorageBar pct={pct} />
-      <p className="mt-1.5 font-mono text-xs text-muted">
-        {free === null ? 'Free storage unavailable' : `${free.toFixed(2)} GB free`}
-      </p>
     </button>
     {open && (
       <AccountDetailModal
