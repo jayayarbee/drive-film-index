@@ -256,11 +256,10 @@ body {
   display: grid;
   gap: 8px;
 }
-.nav-preferences {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  align-items: center;
-  gap: 8px;
+.desktop-appearance {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
 }
 .mobile-header,
 .mobile-nav,
@@ -330,7 +329,8 @@ textarea {
   min-width: 0;
 }
 @media (max-width: 767px), (max-width: 950px) and (max-height: 500px) and (pointer: coarse) {
-  .desktop-nav {
+  .desktop-nav,
+  .desktop-appearance {
     display: none;
   }
   .mobile-header {
@@ -605,11 +605,4 @@ body:has(.app-content .fixed.inset-0) {
     display: none;
   }
 
-  .desktop-nav[data-collapsed='true'] .nav-preferences {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .desktop-nav[data-collapsed='true'] .theme-icon {
-    margin-inline: auto;
-  }
 }
