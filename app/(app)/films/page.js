@@ -7,18 +7,20 @@ export default async function FilmsPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold mb-4">Films</h1>
       {films.length === 0 ? (
-        <div className="text-center py-20 text-muted">
-          <p className="mb-2">No films logged yet.</p>
-          <p className="text-sm">
-            Head to{' '}
-            <a href="/manage" className="text-accent hover:underline">
-              Manage
-            </a>{' '}
-            to add your first film.
-          </p>
-        </div>
+        <>
+          <h1 className="font-display text-2xl font-bold mb-4">Films</h1>
+          <div className="text-center py-20 text-muted">
+            <p className="mb-2">No films logged yet.</p>
+            <p className="text-sm">
+              Head to{' '}
+              <a href="/manage" className="text-accent hover:underline">
+                Manage
+              </a>{' '}
+              to add your first film.
+            </p>
+          </div>
+        </>
       ) : (
         <FilmTable films={films} accounts={accounts} profiles={profiles} />
       )}

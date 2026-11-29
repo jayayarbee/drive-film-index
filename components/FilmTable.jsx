@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AccountBadge from './AccountBadge';
 import FilmDetailPanel from './FilmDetailPanel';
@@ -21,6 +21,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   const [langFilter, setLangFilter] = useState('');
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
+  const filtersDialog = useRef(null);
+  const activeFilters = [profileFilter, langFilter, genre, yearFrom || yearTo].filter(Boolean).length;
   // Page and view live in the URL (?page=3&view=table) so a refresh, back
   // button, or shared link lands you back where you were, instead of
   // always resetting to page 1 / grid view.
@@ -74,6 +76,14 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   function resetPage() {
     setPage(1);
   }
+  function clearFilters() {
+    setProfileFilter('');
+    setLangFilter('');
+    setGenre('');
+    setYearFrom('');
+    setYearTo('');
+    resetPage();
+  }
   const selectedId = selected?.id ?? searchParams.get('item');
   const selectedItem = films.find((item) => String(item.id) === String(selectedId));
 
@@ -85,10 +95,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
     window.history.replaceState(null, '', url);
   }
 
-  return (
-    <div className="flex flex-col gap-3">
-      {/* Search + filters */}
-      <div className="flex flex-wrap gap-2 items-center">
+  const count = `${filtered.length} ${seriesMode ? 'series' : filtered.length === 1 ? 'film' : 'films'}`;
+  const searchField = (
         <input
           type="text"
           placeholder={`Search ${itemLabel}…`}
@@ -100,6 +108,9 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
           aria-label={`Search ${itemLabel}`}
           className="flex-1 min-w-[180px] bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors"
         />
+  );
+  const filterFields = (
+    <>
         <select
           aria-label="Profile"
           value={profileFilter}
@@ -155,14 +166,14 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
           className="w-28 bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent"
         />
         <select aria-label="Genre" value={genre} onChange={e=>{setGenre(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select>
-        <select aria-label={`Sort ${itemLabel}`} value={sort} onChange={e=>{setSort(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="title">Title A–Z</option><option value="year">Newest year</option><option value="recent">Recently added</option></select>
-        <span className="font-mono text-xs text-muted whitespace-nowrap">
-          {filtered.length} {seriesMode ? 'series' : filtered.length === 1 ? 'film' : 'films'}
-        </span>
-
+    </>
+  );
+  const sortField = <select aria-label={`Sort ${itemLabel}`} value={sort} onChange={e=>{setSort(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="title">Title A–Z</option><option value="year">Newest year</option><option value="recent">Recently added</option></select>;
+  const viewToggle = (
         <div className="flex border border-border rounded-md overflow-hidden">
           <button
             type="button"
+            aria-pressed={view === 'grid'}
             onClick={() => setView('grid')}
             className={`px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
               view === 'grid' ? 'bg-accent text-bg' : 'text-muted hover:text-text'
@@ -172,6 +183,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
           </button>
           <button
             type="button"
+            aria-pressed={view === 'table'}
             onClick={() => setView('table')}
             className={`px-3 py-2 text-xs font-medium uppercase tracking-wider transition-colors ${
               view === 'table' ? 'bg-accent text-bg' : 'text-muted hover:text-text'
@@ -180,7 +192,46 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
             List
           </button>
         </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-3">
+      {!seriesMode && (
+        <div className="film-heading">
+          <h1 className="font-display text-2xl font-bold">Films</h1>
+          <span className="film-mobile-count text-sm text-muted">{count}</span>
+        </div>
+      )}
+      <div className={`flex flex-wrap gap-2 items-center${seriesMode ? '' : ' film-desktop-toolbar'}`}>
+        {searchField}
+        {filterFields}
+        {sortField}
+        <span className="font-mono text-xs text-muted whitespace-nowrap">{count}</span>
+        {viewToggle}
       </div>
+      {!seriesMode && (
+        <>
+          <div className="film-mobile-toolbar">
+            <div className="film-mobile-search">
+              {searchField}
+              <button type="button" aria-haspopup="dialog" className="rounded-md border border-border bg-bg2 px-3 text-sm" onClick={() => filtersDialog.current?.showModal()}>
+                Filters{activeFilters > 0 && ` (${activeFilters})`}
+              </button>
+            </div>
+            <div className="film-mobile-view">{sortField}{viewToggle}</div>
+          </div>
+          <dialog ref={filtersDialog} className="film-filter-sheet" aria-labelledby="film-filter-title">
+            <div className="flex items-center justify-between gap-3">
+              <h2 id="film-filter-title" className="font-display text-lg font-bold">Film filters</h2>
+              <button type="button" disabled={!activeFilters} onClick={clearFilters} className="min-h-11 px-2 text-sm text-muted disabled:opacity-50">Clear all</button>
+            </div>
+            <div className="film-sheet-fields">{filterFields}</div>
+            <form method="dialog">
+              <button className="min-h-11 w-full rounded-md bg-accent px-3 text-sm font-medium text-bg">Done</button>
+            </form>
+          </dialog>
+        </>
+      )}
 
       {view === 'grid' ? (
         <>
