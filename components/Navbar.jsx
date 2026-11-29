@@ -119,7 +119,10 @@ export default function Navbar() {
           <BrandMark />
           <span>Drive Media Index</span>
         </Link>
-        <GlobalSearchLink onClick={() => setMore(false)} />
+        <div className="mobile-header-actions">
+          <ThemeControl />
+          <GlobalSearchLink onClick={() => setMore(false)} />
+        </div>
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
         {items.slice(0, 4).map(nav)}
@@ -135,10 +138,6 @@ export default function Navbar() {
       {more && (
         <div className="mobile-more">
           {items.slice(4).map(nav)}
-          <div className="mobile-appearance">
-            <span>Appearance</span>
-            <ThemeControl />
-          </div>
           <button className="nav-link" onClick={signOut}>
             Sign out
           </button>
