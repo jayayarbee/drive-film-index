@@ -120,36 +120,39 @@ export default async function DashboardPage() {
           </div>
         ) : (
           <div className="bg-bg2 border border-border rounded-xl divide-y divide-border overflow-hidden">
-            {recent.map((f) => (
-              <div key={f.id} className="flex gap-3 items-center px-4 py-3">
-                <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded bg-bg3">
-                  {f.poster_path && (
-                    <Image
-                      src={`https://image.tmdb.org/t/p/w92${f.poster_path}`}
-                      alt=""
-                      width={40}
-                      height={60}
-                      unoptimized
-                      className="h-full w-full object-contain"
-                    />
-                  )}
+            {recent.map((f) => {
+              const posterPath = f.series?.poster_path ?? f.poster_path;
+              return (
+                <div key={f.id} className="flex gap-3 items-center px-4 py-3">
+                  <div className="aspect-[2/3] w-10 shrink-0 overflow-hidden rounded bg-bg3">
+                    {posterPath && (
+                      <Image
+                        src={`https://image.tmdb.org/t/p/w92${posterPath}`}
+                        alt=""
+                        width={40}
+                        height={60}
+                        unoptimized
+                        className="h-full w-full object-contain"
+                      />
+                    )}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium truncate">{f.title}</p>
+                    <p className="text-xs text-muted truncate">
+                      {[
+                        f.year,
+                        f.is_series
+                          ? `${f.series?.name || ''} ${f.episode_info || ''}`
+                          : f.language,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ') || '—'}
+                    </p>
+                  </div>
+                  <AccountBadge accountId={f.account_id} />
                 </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium truncate">{f.title}</p>
-                  <p className="text-xs text-muted truncate">
-                    {[
-                      f.year,
-                      f.is_series
-                        ? `${f.series?.name || ''} ${f.episode_info || ''}`
-                        : f.language,
-                    ]
-                      .filter(Boolean)
-                      .join(' · ') || '—'}
-                  </p>
-                </div>
-                <AccountBadge accountId={f.account_id} />
-              </div>
-            ))}
+              );
+            })}
           </div>
         )}
       </section>

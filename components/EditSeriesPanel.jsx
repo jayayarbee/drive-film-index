@@ -4,14 +4,19 @@ import { useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import { parseEpisodeInfo, lastEpisodeNumber } from '@/lib/episodes';
 import SeriesPosterPicker from './SeriesPosterPicker';
+import LanguageInput from './LanguageInput';
+import { seriesLanguages } from '@/lib/languages';
 
 function seriesForm(series) {
+  const languages = series ? seriesLanguages(series.episodes) : [];
   return series ? {
     name: series.name,
     year: series.year ?? '',
     genre: series.genre || '',
     letterboxd_url: series.letterboxd_url || '',
     poster_path: series.poster_path || '',
+    language: languages.length === 1 ? languages[0] : '',
+    languageEdited: false,
   } : null;
 }
 
@@ -71,7 +76,7 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
   }
 
   function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
+    setForm((f) => ({ ...f, [field]: value, ...(field === 'language' ? { languageEdited: true } : {}) }));
   }
 
   const seasons = useMemo(() => {
@@ -166,6 +171,10 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
 
     setAddSaving(true);
     const supabase = createClient();
+    const languages = seriesLanguages(selected.episodes);
+    const episodeLanguage = selected.episodes.length === 0
+      ? form.language.trim() || null
+      : languages.length === 1 ? languages[0] : null;
 
     const rows = [];
     for (let i = addStartNum; i < addStartNum + addEpisodeCount; i++) {
@@ -176,6 +185,7 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
         series_id: selected.id,
         season_number: addSeasonNum,
         episode_info: epCode,
+        language: episodeLanguage,
         account_id: accountFor(i),
       });
     }
@@ -209,6 +219,11 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
     setError('');
     setSuccessMsg('');
     if(!form.name.trim()){setError('Series name is required.');return;}
+    const language = form.language.trim() || null;
+    if (form.languageEdited && language && selected.episodes.length === 0) {
+      setError('Add the first season to save the series language.');
+      return;
+    }
     setSaving(true);
 
     const supabase = createClient();
@@ -230,6 +245,20 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
       setSaving(false);
       setError(seriesUpdateError.message);
       return;
+    }
+
+    if (form.languageEdited && selected.episodes.length > 0) {
+      const { error: languageError } = await supabase
+        .from('films')
+        .update({ language })
+        .eq('is_series', true)
+        .eq('series_id', selected.id);
+      if (languageError) {
+        setSaving(false);
+        setError(`Series details were saved, but the episode language update failed: ${languageError.message}`);
+        onChanged?.();
+        return;
+      }
     }
 
     // Push any per-episode account reassignments.
@@ -256,9 +285,11 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
       ...(Object.hasOwn(selected, 'poster_path') ? { poster_path: form.poster_path || null } : {}),
       episodes: selected.episodes.map((episode) => ({
         ...episode,
+        ...(form.languageEdited ? { language } : {}),
         account_id: episodeAccounts[episode.id] || null,
       })),
     });
+    setForm((current) => ({ ...current, language: language || '', languageEdited: false }));
     onChanged?.();
   }
 
@@ -367,14 +398,19 @@ export default function EditSeriesPanel({ seriesList = [], initialSeries = null,
             </Field>
           </div>
 
-          <Field label="Genre">
-            <input
-              type="text"
-              value={form.genre}
-              onChange={(e) => update('genre', e.target.value)}
-              className={inputClass}
-            />
-          </Field>
+          <div className="grid grid-cols-2 gap-2">
+            <Field label="Language" className="min-w-0">
+              <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} />
+            </Field>
+            <Field label="Genre" className="min-w-0">
+              <input
+                type="text"
+                value={form.genre}
+                onChange={(e) => update('genre', e.target.value)}
+                className={inputClass}
+              />
+            </Field>
+          </div>
 
           <Field label="Series URL">
             <input

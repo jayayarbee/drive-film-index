@@ -1,5 +1,6 @@
 import { getAccounts, getDistinctProfiles, getSeriesWithEpisodes } from '@/lib/data';
 import FilmTable from '@/components/FilmTable';
+import { seriesLanguages } from '@/lib/languages';
 
 export default async function SeriesPage() {
   const [series, accounts] = await Promise.all([getSeriesWithEpisodes(), getAccounts()]);
@@ -8,7 +9,7 @@ export default async function SeriesPage() {
     title: show.name,
     accountIds: [...new Set(show.episodes.map((episode) => episode.account_id).filter(Boolean))].sort(),
     profiles: [...new Set(show.episodes.map((episode) => episode.accounts?.profile).filter(Boolean))].sort(),
-    languages: [...new Set(show.episodes.map((episode) => episode.language).filter(Boolean))].sort(),
+    languages: seriesLanguages(show.episodes),
   }));
 
   return (

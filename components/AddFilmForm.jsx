@@ -1,5 +1,7 @@
 'use client';
 
+import LanguageInput from './LanguageInput';
+
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
 import {readAll} from '@/lib/paged-query';
@@ -243,13 +245,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
 
       <div className="flex gap-2">
         <Field label="Language" className="flex-1">
-          <input
-            type="text"
-            value={form.language}
-            onChange={(e) => update('language', e.target.value)}
-            className={inputClass}
-            placeholder="Malayalam"
-          />
+          <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} />
         </Field>
         <Field label="Genre" className="flex-1">
           <input

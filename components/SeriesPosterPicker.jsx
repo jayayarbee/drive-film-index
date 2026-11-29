@@ -31,7 +31,7 @@ export default function SeriesPosterPicker({ title, year, value, onChange, canSa
       <div className="text-xs uppercase tracking-wider text-muted">Series poster</div>
       <div className="flex flex-wrap items-center gap-2">
         {value && (
-          <Image src={`https://image.tmdb.org/t/p/w92${value}`} width={40} height={60} alt="Selected series poster" unoptimized className="rounded" />
+          <Image src={`https://image.tmdb.org/t/p/w92${value}`} width={40} height={60} alt="Selected series poster" unoptimized className="aspect-[2/3] w-10 shrink-0 rounded object-contain" />
         )}
         <button
           type="button"
@@ -60,7 +60,7 @@ export default function SeriesPosterPicker({ title, year, value, onChange, canSa
               aria-pressed={result.poster_path === value}
               className="rounded-md border border-border p-2 text-xs hover:bg-bg3"
             >
-              <Image src={result.poster_thumb} width={64} height={96} alt="" unoptimized className="mx-auto aspect-[2/3] rounded object-cover" />
+              <Image src={result.poster_thumb} width={64} height={96} alt="" unoptimized className="mx-auto aspect-[2/3] w-16 rounded object-contain" />
               <span className="mt-1 block break-words">{result.title}{result.year ? ` (${result.year})` : ''}</span>
             </button>
           ))}

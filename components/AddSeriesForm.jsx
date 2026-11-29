@@ -2,11 +2,15 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import LanguageInput from './LanguageInput';
+import SeriesPosterPicker from './SeriesPosterPicker';
 
 const initialState = {
   series_name: '',
   year: '',
   genre: '',
+  language: '',
+  poster_path: '',
   series_url: '',
   season_number: '',
   episode_count: '',
@@ -22,7 +26,11 @@ export default function AddSeriesForm({ accounts, onAdded }) {
   const [successMsg, setSuccessMsg] = useState('');
 
   function update(field, value) {
-    setForm((f) => ({ ...f, [field]: value }));
+    setForm((f) => ({
+      ...f,
+      [field]: value,
+      ...(['series_name', 'year'].includes(field) ? { poster_path: '' } : {}),
+    }));
   }
 
   const episodeCount = Math.min(1000, Math.max(0, parseInt(form.episode_count, 10) || 0));
@@ -107,6 +115,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
         year: form.year ? Number(form.year) : null,
         genre: form.genre || null,
         letterboxd_url: form.series_url || null,
+        ...(form.poster_path ? { poster_path: form.poster_path } : {}),
       })
       .select()
       .single();
@@ -126,6 +135,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
         series_id: seriesRow.id,
         season_number: seasonNum,
         episode_info: epCode,
+        language: form.language.trim() || null,
         account_id: accountFor(i),
       });
     }
@@ -176,8 +186,11 @@ export default function AddSeriesForm({ accounts, onAdded }) {
         </Field>
       </div>
 
-      <div className="flex gap-2">
-        <Field label="Genre" className="flex-1">
+      <div className="grid grid-cols-2 gap-2">
+        <Field label="Language" className="min-w-0">
+          <LanguageInput value={form.language} onChange={(value) => update('language', value)} className={inputClass} />
+        </Field>
+        <Field label="Genre" className="min-w-0">
           <input
             type="text"
             value={form.genre}
@@ -187,6 +200,15 @@ export default function AddSeriesForm({ accounts, onAdded }) {
           />
         </Field>
       </div>
+
+      <SeriesPosterPicker
+        key={JSON.stringify([form.series_name, form.year])}
+        title={form.series_name}
+        year={form.year}
+        value={form.poster_path}
+        onChange={(posterPath) => update('poster_path', posterPath)}
+        canSave
+      />
 
       <Field label="Series URL">
         <input
