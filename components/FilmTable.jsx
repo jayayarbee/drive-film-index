@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { normalizeSearchText } from '@/lib/title-search';
 import AccountBadge from './AccountBadge';
@@ -14,6 +14,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   const searchParams = useSearchParams();
   const handleChanged = onChanged ?? (() => router.refresh());
   const itemLabel = seriesMode ? 'series' : 'films';
+  const heading = seriesMode ? 'Series' : 'Films';
+  const filtersTitleId = useId();
   const [search, setSearch] = useState('');
   const [sort,setSort]=useState('title');
   const [genre,setGenre]=useState('');
@@ -197,42 +199,36 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
 
   return (
     <div className="flex flex-col gap-3">
-      {!seriesMode && (
-        <div className="film-heading">
-          <h1 className="font-display text-2xl font-bold">Films</h1>
-          <span className="film-mobile-count text-sm text-muted">{count}</span>
-        </div>
-      )}
-      <div className={`flex flex-wrap gap-2 items-center${seriesMode ? '' : ' film-desktop-toolbar'}`}>
+      <div className="film-heading">
+        <h1 className="font-display text-2xl font-bold">{heading}</h1>
+        <span className="film-mobile-count text-sm text-muted">{count}</span>
+      </div>
+      <div className="flex flex-wrap gap-2 items-center film-desktop-toolbar">
         {searchField}
         {filterFields}
         {sortField}
         <span className="font-mono text-xs text-muted whitespace-nowrap">{count}</span>
         {viewToggle}
       </div>
-      {!seriesMode && (
-        <>
-          <div className="film-mobile-toolbar">
-            <div className="film-mobile-search">
-              {searchField}
-              <button type="button" aria-haspopup="dialog" className="rounded-md border border-border bg-bg2 px-3 text-sm" onClick={() => filtersDialog.current?.showModal()}>
-                Filters{activeFilters > 0 && ` (${activeFilters})`}
-              </button>
-            </div>
-            <div className="film-mobile-view">{sortField}{viewToggle}</div>
-          </div>
-          <dialog ref={filtersDialog} className="film-filter-sheet" aria-labelledby="film-filter-title">
-            <div className="flex items-center justify-between gap-3">
-              <h2 id="film-filter-title" className="font-display text-lg font-bold">Film filters</h2>
-              <button type="button" disabled={!activeFilters} onClick={clearFilters} className="min-h-11 px-2 text-sm text-muted disabled:opacity-50">Clear all</button>
-            </div>
-            <div className="film-sheet-fields">{filterFields}</div>
-            <form method="dialog">
-              <button className="min-h-11 w-full rounded-md bg-accent px-3 text-sm font-medium text-bg">Done</button>
-            </form>
-          </dialog>
-        </>
-      )}
+      <div className="film-mobile-toolbar">
+        <div className="film-mobile-search">
+          {searchField}
+          <button type="button" aria-haspopup="dialog" className="rounded-md border border-border bg-bg2 px-3 text-sm" onClick={() => filtersDialog.current?.showModal()}>
+            Filters{activeFilters > 0 && ` (${activeFilters})`}
+          </button>
+        </div>
+        <div className="film-mobile-view">{sortField}{viewToggle}</div>
+      </div>
+      <dialog ref={filtersDialog} className="film-filter-sheet" aria-labelledby={filtersTitleId}>
+        <div className="flex items-center justify-between gap-3">
+          <h2 id={filtersTitleId} className="font-display text-lg font-bold">{seriesMode ? 'Series filters' : 'Film filters'}</h2>
+          <button type="button" disabled={!activeFilters} onClick={clearFilters} className="min-h-11 px-2 text-sm text-muted disabled:opacity-50">Clear all</button>
+        </div>
+        <div className="film-sheet-fields">{filterFields}</div>
+        <form method="dialog">
+          <button className="min-h-11 w-full rounded-md bg-accent px-3 text-sm font-medium text-bg">Done</button>
+        </form>
+      </dialog>
 
       {view === 'grid' ? (
         <>

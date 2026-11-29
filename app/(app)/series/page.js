@@ -14,18 +14,20 @@ export default async function SeriesPage() {
 
   return (
     <div>
-      <h1 className="font-display text-2xl font-bold mb-4">Series</h1>
       {series.length === 0 ? (
-        <div className="text-center py-20 text-muted">
-          <p className="mb-2">No series logged yet.</p>
-          <p className="text-sm">
-            Head to{' '}
-            <a href="/manage" className="text-accent hover:underline">
-              Manage
-            </a>{' '}
-            and use the &ldquo;Add Series&rdquo; tab.
-          </p>
-        </div>
+        <>
+          <h1 className="font-display text-2xl font-bold mb-4">Series</h1>
+          <div className="text-center py-20 text-muted">
+            <p className="mb-2">No series logged yet.</p>
+            <p className="text-sm">
+              Head to{' '}
+              <a href="/manage" className="text-accent hover:underline">
+                Manage
+              </a>{' '}
+              and use the &ldquo;Add Series&rdquo; tab.
+            </p>
+          </div>
+        </>
       ) : (
         <FilmTable films={items} accounts={accounts} profiles={getDistinctProfiles(accounts)} seriesMode />
       )}
