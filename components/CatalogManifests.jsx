@@ -28,10 +28,6 @@ export default function CatalogManifests() {
 
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-sm text-muted">
-        Stremio addon manifest URLs for this library. Copy and paste into Stremio&apos;s
-        &ldquo;Add addon by URL&rdquo; field.
-      </p>
       <div className="grid auto-rows-fr grid-cols-1 gap-2 md:grid-cols-2">
         {MANIFESTS.map((m, idx) => (
           <div
