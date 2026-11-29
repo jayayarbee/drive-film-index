@@ -19,13 +19,13 @@ export default function AccountCard({ account }) {
     <button
       type="button"
       onClick={() => setOpen(true)}
-      className={`text-left w-full bg-bg2 border border-border rounded-lg p-4 transition-colors hover:border-border-hover cursor-pointer ${
+      className={`font-sans text-left w-full bg-bg2 border border-border rounded-lg p-4 transition-colors hover:border-border-hover cursor-pointer ${
         isEmpty ? 'account-empty' : ''
       }`}
     >
       <div className="mb-2 flex items-center gap-2">
         <span
-          className="font-mono text-xs font-medium px-2 py-0.5 rounded"
+          className="text-xs font-medium px-2 py-0.5 rounded"
           style={profileBadgeStyle(account.profile)}
         >
           {id}
@@ -39,7 +39,7 @@ export default function AccountCard({ account }) {
         </span>
       </div>
 
-      <div className="font-mono text-xs text-muted">
+      <div className="text-xs text-muted">
         <p className="mb-2 truncate">{email || 'no email set'}</p>
         <p className="mb-1">
           {used === null ? `Usage unavailable · ${capacity} GB capacity` : `${used.toFixed(2)} / ${capacity} GB used`}
