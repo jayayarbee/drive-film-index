@@ -79,17 +79,19 @@ export default function Navbar() {
         {nav(searchItem)}
         {items.map(nav)}
         <div className="nav-bottom">
-          <button
-            type="button"
-            className="nav-link"
-            aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
-            aria-expanded={!collapsed}
-            onClick={() => setCollapsed(!collapsed)}
-          >
-            <Glyph path={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
-            <span>Collapse</span>
-          </button>
-          <ThemeControl />
+          <div className="nav-preferences">
+            <button
+              type="button"
+              className="nav-link"
+              aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              aria-expanded={!collapsed}
+              onClick={() => setCollapsed(!collapsed)}
+            >
+              <Glyph path={collapsed ? 'M9 6l6 6-6 6' : 'M15 6l-6 6 6 6'} />
+              <span>Collapse</span>
+            </button>
+            <ThemeControl />
+          </div>
           <button
             className="nav-link"
             aria-label="Sign out"

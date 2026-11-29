@@ -256,6 +256,12 @@ body {
   display: grid;
   gap: 8px;
 }
+.nav-preferences {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
 .mobile-header,
 .mobile-nav,
 .mobile-more {
@@ -597,6 +603,10 @@ body:has(.app-content .fixed.inset-0) {
   .desktop-nav[data-collapsed='true']
     :is(.nav-brand-name, .nav-link span) {
     display: none;
+  }
+
+  .desktop-nav[data-collapsed='true'] .nav-preferences {
+    grid-template-columns: minmax(0, 1fr);
   }
 
   .desktop-nav[data-collapsed='true'] .theme-icon {
