@@ -1,133 +1,244 @@
 'use client';
-
-import { useState, useRef } from 'react';
-
-const BASE = 'https://letterboxd-strem.adamschmidt134.workers.dev';
-
-export default function ArchivePrewarmCard({ defaultExpanded = false }) {
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState('Ready');
-  const [pct, setPct] = useState(0);
-  const [log, setLog] = useState([]);
-  const [expanded, setExpanded] = useState(defaultExpanded);
-  const logEndRef = useRef(null);
-
-  function addLog(msg) {
-    setLog((l) => [...l, msg]);
-    requestAnimationFrame(() => logEndRef.current?.scrollIntoView({ block: 'nearest' }));
+import { useEffect, useRef, useState } from 'react';
+const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+async function api(action = 'status', method = 'GET') {
+  const r = await fetch(`/api/archive?action=${action}`, {
+    method,
+    cache: 'no-store',
+  });
+  let d;
+  try {
+    d = await r.json();
+  } catch {
+    throw new Error(
+      'Invalid server response; sign in again if your session expired.',
+    );
   }
-
-  async function clearCache() {
-    setBusy(true);
-    setLog([]);
-    setPct(0);
-    setStatus('Clearing KV cache…');
+  if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+  return d;
+}
+export default function ArchivePrewarmCard() {
+  const [status, setStatus] = useState(null),
+    [busy, setBusy] = useState(false),
+    [message, setMessage] = useState(''),
+    [logs, setLogs] = useState([]);
+  const running = useRef(false),
+    mounted = useRef(false);
+  function log(s) {
+    if (mounted.current)
+      setLogs((old) =>
+        [`${new Date().toLocaleTimeString()}  ${s}`, ...old].slice(0, 25),
+      );
+  }
+  async function refresh() {
     try {
-      const res = await fetch(`${BASE}/clear`);
-      const data = await res.json();
-      addLog(`✓ Cleared ${data.cleared} keys from KV`);
-      setStatus(`Cache cleared — ${data.cleared} keys removed`);
-      setPct(100);
-      setTimeout(() => setPct(0), 1000);
+      const data = await api();
+      if (mounted.current) setStatus(data);
+      return data;
     } catch (e) {
-      addLog(`✗ Error: ${e.message}`);
-      setStatus('Error clearing cache');
+      if (mounted.current) setMessage(e.message);
+      return null;
     }
-    setBusy(false);
   }
-
-  async function startPrewarm() {
+  useEffect(() => {
+    mounted.current = true;
+    const initial = setTimeout(refresh, 0);
+    const timer = setInterval(() => {
+      if (!running.current) refresh();
+    }, 30000);
+    return () => {
+      mounted.current = false;
+      running.current = false;
+      clearTimeout(initial);
+      clearInterval(timer);
+    };
+  }, []);
+  async function sync() {
+    if (running.current) return;
+    running.current = true;
     setBusy(true);
-    setLog([]);
-    setPct(0);
-    setStatus('Fetching film count…');
-
+    setMessage('');
     try {
-      const debugRes = await fetch(`${BASE}/debug`);
-      const debugData = await debugRes.json();
-      const total = debugData.total || 0;
-      const pages = Math.ceil(total / 20);
-
-      addLog(`Total films: ${total} — ${pages} pages`);
-      setStatus(`Prewarming ${pages} pages…`);
-
-      let totalResolved = 0;
-
-      for (let i = 0; i < pages; i++) {
-        try {
-          const res = await fetch(`${BASE}/prewarm/${i}`);
-          const data = await res.json();
-          totalResolved += data.resolved || 0;
-          const p = Math.round(((i + 1) / pages) * 100);
-          setPct(p);
-          setStatus(`Page ${i + 1}/${pages} — ${totalResolved} films cached`);
-          addLog(`✓ Page ${i + 1} — ${data.resolved}/${data.total} resolved`);
-        } catch (e) {
-          addLog(`✗ Page ${i + 1} — ${e.message}`);
+      let job = await api('sync', 'POST');
+      log(`Sync ${job.phase || 'started'}`);
+      await refresh();
+      while (
+        running.current &&
+        mounted.current &&
+        !job.paused &&
+        ['scan', 'build'].includes(job.phase)
+      ) {
+        await delay(3500);
+        if (!running.current || !mounted.current) break;
+        job = await api('step', 'POST');
+        log(
+          `${job.phase}: ${job.processed ?? 0}/${job.total ?? job.scanned ?? 0} processed`,
+        );
+        await refresh();
+        if (job.paused) {
+          setMessage(job.reason || 'Paused until the quota resets.');
+          break;
+        }
+        if (job.phase === 'failed') {
+          setMessage(
+            job.lastError || 'Sync failed; previous catalogue retained.',
+          );
+          break;
         }
       }
-
-      setStatus(`Done — ${totalResolved}/${total} films cached`);
-      addLog('✅ Complete');
     } catch (e) {
-      addLog(`✗ Error: ${e.message}`);
-      setStatus('Error during prewarm');
+      setMessage(e.message);
+      log(e.message);
+    } finally {
+      running.current = false;
+      if (mounted.current) setBusy(false);
     }
-
-    setBusy(false);
   }
-
+  const j = status?.job,
+    total = j?.total ?? j?.scanned ?? 0,
+    percent =
+      total && j?.phase !== 'scan'
+        ? Math.min(100, ((j.processed || 0) / total) * 100)
+        : 0,
+    writes = j?.syncWrites ?? 0,
+    budget = j?.syncWriteBudget ?? 750;
   return (
-    <div className="bg-bg2 border border-border rounded-lg overflow-hidden">
-      <button
-        onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-bg3 transition-colors"
-      >
-        <span className="font-display font-bold text-base flex-1">Archive cache</span>
-        <span className="font-mono text-xs text-muted whitespace-nowrap">{status}</span>
-        <span className="text-muted text-xs">{expanded ? '▲' : '▼'}</span>
-      </button>
-
-      {expanded && (
-        <div className="border-t border-border p-4 flex flex-col gap-3">
-          <p className="text-xs text-muted-dim">letterboxd-strem.adamschmidt134.workers.dev</p>
-
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={startPrewarm}
-              disabled={busy}
-              className="flex-1 bg-accent text-bg font-medium text-sm rounded-md py-2 hover:bg-[#f0d88a] transition-colors disabled:opacity-40"
-            >
-              ▶ Prewarm
-            </button>
-            <button
-              type="button"
-              onClick={clearCache}
-              disabled={busy}
-              className="px-4 rounded-md border border-border text-sm text-muted hover:text-text hover:border-border-hover transition-colors disabled:opacity-40"
-            >
-              🗑 Clear cache
-            </button>
+    <div className="space-y-4">
+      <div className="metric-grid">
+        {[
+          ['Published films', status?.total ?? '—'],
+          ['Phase', j?.paused ? 'Paused' : j?.phase || (status ? 'Idle' : '—')],
+          ['Missing', j?.missing?.length ?? '—'],
+          ['Errors', j?.errors ?? '—'],
+        ].map(([k, v]) => (
+          <div className="metric" key={k}>
+            <div className="metric-label">{k}</div>
+            <div className="metric-value text-2xl capitalize mt-2">{v}</div>
           </div>
-
-          <div className="h-1.5 bg-bg3 rounded-full overflow-hidden">
-            <div
-              className="h-full bg-accent transition-all duration-300"
-              style={{ width: `${pct}%` }}
-            />
+        ))}
+      </div>
+      <section className="section-card space-y-4">
+        <div className="flex justify-between flex-wrap gap-2">
+          <h2 className="font-medium">Synchronisation</h2>
+          <span className="text-xs text-muted">Daily · 05:30 IST</span>
+        </div>
+        <p className="text-sm text-muted">
+          Last successful sync:{' '}
+          {status?.lastSuccess
+            ? new Date(status.lastSuccess).toLocaleString()
+            : 'Not reported'}
+        </p>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+          <div>
+            <p className="text-xs text-muted">Films scanned</p>
+            <p className="font-medium">{j?.scanned ?? '—'}</p>
           </div>
-
-          {log.length > 0 && (
-            <div className="bg-bg border border-border rounded-md p-3 font-mono text-xs text-good h-36 overflow-y-auto leading-relaxed">
-              {log.map((line, i) => (
-                <div key={i}>{line}</div>
-              ))}
-              <div ref={logEndRef} />
-            </div>
+          <div>
+            <p className="text-xs text-muted">Last additions</p>
+            <p className="font-medium">{status?.last?.added ?? '—'}</p>
+          </div>
+          <div>
+            <p className="text-xs text-muted">Last removals</p>
+            <p className="font-medium">{status?.last?.removed ?? '—'}</p>
+          </div>
+        </div>
+        <div>
+          <div className="flex justify-between text-sm mb-2">
+            <span>Build progress</span>
+            <span>
+              {j?.processed ?? 0} / {total || '—'}
+            </span>
+          </div>
+          <progress max="100" value={percent} className="w-full h-2" />
+        </div>
+        <div>
+          <div className="flex justify-between text-sm mb-2">
+            <span>Daily sync write budget</span>
+            <span>
+              {writes} / {budget}
+            </span>
+          </div>
+          <progress
+            max={budget}
+            value={Math.min(budget, writes)}
+            className="w-full h-2"
+          />
+          <p className="text-xs text-muted mt-2">
+            Internal Worker estimate, not account-wide usage. Routine cache
+            deletion is disabled in this manager.
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <button
+            onClick={sync}
+            disabled={
+              busy ||
+              !status ||
+              j?.paused ||
+              ['scan', 'build'].includes(j?.phase)
+            }
+            className="bg-accent text-bg rounded-lg px-4 py-3 text-sm disabled:opacity-50"
+          >
+            {busy ? 'Syncing…' : 'Sync now'}
+          </button>
+          <button
+            onClick={refresh}
+            className="border border-border rounded-lg px-4 py-3 text-sm"
+          >
+            Refresh
+          </button>
+          {busy && (
+            <button
+              onClick={() => {
+                running.current = false;
+              }}
+              className="border border-border rounded-lg px-4 py-3 text-sm"
+            >
+              Stop manual batches
+            </button>
           )}
         </div>
-      )}
+        {message && (
+          <p role="status" className="text-sm text-warn break-words">
+            {message}
+          </p>
+        )}
+        {j?.lastError && (
+          <p className="text-sm text-danger break-words">{j.lastError}</p>
+        )}
+        {j?.missing?.length > 0 && (
+          <details className="border border-border rounded-lg p-3">
+            <summary className="text-sm">
+              Unresolved films ({j.missing.length})
+            </summary>
+            <div className="max-h-40 overflow-auto mt-2">
+              {j.missing.map((slug) => (
+                <p key={slug} className="text-xs text-muted break-words py-1">
+                  {slug}
+                </p>
+              ))}
+            </div>
+          </details>
+        )}
+      </section>
+      <section className="section-card">
+        <h2 className="font-medium mb-3">Activity</h2>
+        {logs.length ? (
+          <div
+            className="max-h-48 overflow-y-auto space-y-2 font-mono text-xs text-muted break-words"
+            aria-live="polite"
+          >
+            {logs.map((x, i) => (
+              <p key={i}>{x}</p>
+            ))}
+          </div>
+        ) : (
+          <p className="text-sm text-muted">
+            Manual sync activity appears here. Scheduled progress is shown
+            above.
+          </p>
+        )}
+      </section>
     </div>
   );
 }

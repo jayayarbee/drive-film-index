@@ -25,7 +25,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
     setForm((f) => ({ ...f, [field]: value }));
   }
 
-  const episodeCount = Math.max(0, parseInt(form.episode_count, 10) || 0);
+  const episodeCount = Math.min(1000, Math.max(0, parseInt(form.episode_count, 10) || 0));
   const seasonNum = parseInt(form.season_number, 10) || 0;
   const seasonPadded = form.season_number ? `S${String(seasonNum).padStart(2, '0')}` : '';
   const profiles = [...new Set(accounts.map((a) => a.profile))].sort();
@@ -50,12 +50,12 @@ export default function AddSeriesForm({ accounts, onAdded }) {
       setError('Series name is required.');
       return;
     }
-    if (!seasonPadded) {
-      setError('Season number is required.');
+    if (!Number.isInteger(Number(form.season_number)) || seasonNum < 1 || seasonNum > 99) {
+      setError('Season number must be an integer from 1 to 99.');
       return;
     }
-    if (episodeCount < 1) {
-      setError('Episode count must be at least 1.');
+    if (!Number.isInteger(Number(form.episode_count)) || Number(form.episode_count)>1000 || episodeCount < 1) {
+      setError('Episode count must be an integer from 1 to 1000.');
       return;
     }
 
@@ -134,7 +134,8 @@ export default function AddSeriesForm({ accounts, onAdded }) {
     setSaving(false);
 
     if (insertError) {
-      setError(insertError.message);
+      onAdded?.();
+      setError(`Series was created, but episode insertion failed: ${insertError.message}. Open Edit / Delete Series to review and add any missing episodes.`);
       return;
     }
 
@@ -315,7 +316,7 @@ export default function AddSeriesForm({ accounts, onAdded }) {
       <button
         type="submit"
         disabled={saving || episodeCount < 1}
-        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
       >
         {saving ? 'Saving…' : `Add ${episodeCount || ''} episode${episodeCount !== 1 ? 's' : ''}`}
       </button>

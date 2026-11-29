@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import {validUsed,freeSpace} from '@/lib/storage';
 import { profileBadgeStyle } from '@/lib/colors';
 import StorageBar from './StorageBar';
 import { PencilIcon, XIcon, TrashIcon } from './icons';
@@ -10,15 +11,15 @@ import AccountContentList from './AccountContentList';
 const inputClass =
   'w-full bg-bg3 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors';
 
-export default function AccountDetailModal({ account, onClose, onChanged }) {
-  const [editing, setEditing] = useState(false);
+export default function AccountDetailModal({ account, onClose, onChanged, initialEditing = false }) {
+  const [editing, setEditing] = useState(initialEditing);
   const [form, setForm] = useState(() => toForm(account));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [confirmingDelete, setConfirmingDelete] = useState(false);
 
   const usedGb = Number(form.used_gb) || 0;
-  const freeGb = Math.max(0, 15 - usedGb);
+  const freeGb = freeSpace(usedGb);
 
   function startEdit() {
     setForm(toForm(account));
@@ -34,6 +35,7 @@ export default function AccountDetailModal({ account, onClose, onChanged }) {
   async function handleSave(e) {
     e.preventDefault();
     setError('');
+    if (!validUsed(form.used_gb)) { setError('Used storage must be between 0 and 15 GB.'); return; }
     setSaving(true);
 
     const supabase = createClient();
@@ -113,10 +115,10 @@ export default function AccountDetailModal({ account, onClose, onChanged }) {
         {!editing ? (
           <>
             <p className="text-sm text-muted truncate mb-3">{account.email || 'no email set'}</p>
-            <StorageBar usedGb={Number(account.used_gb)} freeGb={Number(account.free_gb)} />
+            <StorageBar usedGb={Number(account.used_gb)} freeGb={freeSpace(account.used_gb)} />
             <div className="flex justify-between mt-1.5 font-mono text-xs text-muted mb-3">
               <span>{Number(account.used_gb).toFixed(2)} GB used</span>
-              <span>{Number(account.free_gb).toFixed(2)} GB free</span>
+              <span>{freeSpace(account.used_gb).toFixed(2)} GB free</span>
             </div>
             <span
               className={`inline-block text-[0.65rem] px-1.5 py-0.5 rounded ${
@@ -173,7 +175,7 @@ export default function AccountDetailModal({ account, onClose, onChanged }) {
               <button
                 type="submit"
                 disabled={saving}
-                className="flex-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+                className="flex-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
               >
                 {saving ? 'Saving…' : 'Save changes'}
               </button>

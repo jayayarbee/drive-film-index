@@ -29,6 +29,13 @@ export async function proxy(request) {
 
   const isLoginPage = request.nextUrl.pathname.startsWith('/login');
 
+  if (!user && request.nextUrl.pathname.startsWith('/api/')) {
+    return NextResponse.json(
+      { error: 'Authentication required' },
+      { status: 401, headers: { 'Cache-Control': 'private, no-store' } },
+    );
+  }
+
   if (!user && !isLoginPage) {
     const url = request.nextUrl.clone();
     url.pathname = '/login';
@@ -41,9 +48,10 @@ export async function proxy(request) {
     return NextResponse.redirect(url);
   }
 
+  response.headers.set('Cache-Control', 'private, no-store');
   return response;
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js).*)'],
+  matcher: ['/((?!_next/static|_next/image|favicon.ico|icons|manifest.json|sw.js|offline.html).*)'],
 };

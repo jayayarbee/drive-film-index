@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import {validUsed,freeSpace} from '@/lib/storage';
 
 const initialState = { id: '', email: '', two_fa: false, used_gb: '' };
 
@@ -20,7 +21,7 @@ export default function AddAccountForm({ onAdded }) {
 
   const detectedProfile = form.id ? form.id[0]?.toUpperCase() : '';
   const usedGb = Number(form.used_gb) || 0;
-  const freeGb = Math.max(0, 15 - usedGb);
+  const freeGb = freeSpace(usedGb);
 
   async function handleSubmit(e) {
     e.preventDefault();
@@ -28,11 +29,12 @@ export default function AddAccountForm({ onAdded }) {
     setSuccessMsg('');
 
     const id = form.id.trim().toUpperCase();
-    if (!/^[A-Z]+\d{2}$/.test(id)) {
+    if (!/^[A-Z]\d{2}$/.test(id)) {
       setError('ID should look like "A00", "F05", etc. (letter + 2 digits).');
       return;
     }
 
+    if (!validUsed(form.used_gb)) { setError('Used storage must be between 0 and 15 GB.'); return; }
     setSaving(true);
     const supabase = createClient();
 
@@ -123,7 +125,7 @@ export default function AddAccountForm({ onAdded }) {
       <button
         type="submit"
         disabled={saving}
-        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
       >
         {saving ? 'Saving…' : 'Add account'}
       </button>

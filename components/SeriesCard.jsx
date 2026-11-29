@@ -12,19 +12,20 @@ export default function SeriesCard({ series }) {
   const seasons = [...new Set(episodes.map((e) => e.season_number).filter(Boolean))].sort(
     (a, b) => a - b
   );
-  const seasonCount = seasons.length || 1;
+  const seasonCount = seasons.length;
+  const groups = [...seasons, ...(episodes.some(e=>e.season_number==null || e.season_number===0)?[null]:[])];
 
   return (
     <div className="bg-bg2 border border-border rounded-lg overflow-hidden">
       <button
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-bg3 transition-colors"
+        className="w-full flex flex-wrap items-center gap-3 px-4 py-3 text-left hover:bg-bg3 transition-colors"
       >
         <span className="font-display font-bold text-lg flex-1">
           {name}
           {year ? <span className="text-muted font-sans text-sm ml-2">({year})</span> : null}
         </span>
-        <span className="font-mono text-xs text-muted whitespace-nowrap">
+        <span className="font-mono text-xs text-muted text-right">
           {seasonCount} season{seasonCount !== 1 ? 's' : ''} · {episodes.length} episode
           {episodes.length !== 1 ? 's' : ''} · {accountsUsed.length} account
           {accountsUsed.length !== 1 ? 's' : ''}
@@ -50,16 +51,16 @@ export default function SeriesCard({ series }) {
             </div>
           )}
 
-          {(seasons.length ? seasons : [null]).map((seasonNum) => {
+          {groups.map((seasonNum) => {
             const seasonEpisodes = episodes
-              .filter((e) => e.season_number === seasonNum)
+              .filter((e) => seasonNum===null ? !e.season_number : e.season_number === seasonNum)
               .map((e) => ({ ...e, parsed: parseEpisodeInfo(e.episode_info) }))
               .sort((a, b) => (a.episode_info || '').localeCompare(b.episode_info || ''));
 
             return (
               <div key={seasonNum ?? 'unspecified'}>
                 <div className="px-4 py-1.5 bg-bg3/50 text-xs font-mono text-muted uppercase tracking-wider">
-                  {seasonNum ? `Season ${String(seasonNum).padStart(2, '0')}` : 'Episodes'} ·{' '}
+                  {seasonNum ? `Season ${String(seasonNum).padStart(2, '0')}` : 'Unspecified season'} ·{' '}
                   {seasonEpisodes.length}
                 </div>
                 <div className="divide-y divide-bg3">
@@ -69,7 +70,7 @@ export default function SeriesCard({ series }) {
                       className="flex items-center justify-between gap-3 px-4 py-2.5 text-sm"
                     >
                       <span
-                        className={`text-xs w-32 shrink-0 ${
+                        className={`text-xs min-w-0 flex-1 ${
                           ep.parsed.kind === 'whole'
                             ? 'text-accent2 italic'
                             : 'font-mono text-muted'

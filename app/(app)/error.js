@@ -1,0 +1,2 @@
+'use client';
+export default function ErrorPage({reset}){return <section className="section-card"><h1 className="font-display text-xl font-bold">Unable to load this page</h1><p className="text-sm text-muted my-3">Check your connection and try again. Your records have not been changed by this screen.</p><button onClick={reset} className="bg-accent text-bg px-4 py-2 rounded-lg">Try again</button></section>}

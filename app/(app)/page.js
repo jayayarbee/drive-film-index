@@ -1,79 +1,155 @@
 import Link from 'next/link';
 import {
   getAccounts,
-  getFilms,
+  getFilmCount,
   getRecentFilms,
   getDistinctProfiles,
   getSeriesCount,
 } from '@/lib/data';
-import StatCard from '@/components/StatCard';
 import AccountBadge from '@/components/AccountBadge';
+import ArchiveStatus from '@/components/ArchiveStatus';
 import QuickAddButton from '@/components/QuickAddButton';
-
+import { storageTotals } from '@/lib/storage';
 export default async function DashboardPage() {
-  const [accounts, films, recent, seriesCount] = await Promise.all([
+  const [accounts, filmCount, recent, seriesCount] = await Promise.all([
     getAccounts(),
-    getFilms(),
+    getFilmCount(),
     getRecentFilms(10),
     getSeriesCount(),
   ]);
-
-  const filmCount = films.filter((f) => !f.is_series).length;
-  const totalUsed = accounts.reduce((s, a) => s + Number(a.used_gb), 0);
-  const totalCapacity = accounts.reduce(
-    (s, a) => s + Number(a.used_gb) + Number(a.free_gb),
-    0
-  );
-  const activeAccounts = accounts.filter((a) => Number(a.used_gb) > 0).length;
-  const profileCount = getDistinctProfiles(accounts).length;
-
+  const profiles = getDistinctProfiles(accounts).length,
+    active = accounts.filter((a) => Number(a.used_gb) > 0).length;
+  const { used, capacity, free, pct } = storageTotals(accounts);
+  const metrics = [
+    ['Films', filmCount, '/films', 'Standalone titles'],
+    ['Series', seriesCount, '/series', 'Series in library'],
+    ['Accounts', accounts.length, '/storage', `${active} in use`],
+    ['Profiles', profiles, '/storage', 'Storage groups'],
+  ];
   return (
-    <div>
-      <h1 className="font-display text-2xl font-bold mb-6">Dashboard</h1>
-
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3 mb-8">
-        <StatCard label="Films" value={filmCount} />
-        <StatCard label="Series" value={seriesCount} />
-        <StatCard
-          label="Storage used"
-          value={`${totalUsed.toFixed(0)} / ${totalCapacity.toFixed(0)} GB`}
-        />
-        <StatCard label="Active accounts" value={`${activeAccounts} / ${accounts.length}`} />
-        <StatCard label="Profiles" value={profileCount} />
+    <div className="dashboard">
+      <div className="flex items-start justify-between gap-3 mb-6">
+        <div>
+          <p className="text-xs text-muted mb-2">Workspace / Overview</p>
+          <h1 className="font-display text-3xl font-bold">Overview</h1>
+          <p className="text-sm text-muted mt-1">
+            Your personal media library.
+          </p>
+        </div>
+        <Link
+          className="bg-accent text-bg rounded-lg px-4 py-2.5 text-sm font-medium shrink-0"
+          href="/manage"
+        >
+          + Add item
+        </Link>
       </div>
-
-      <section>
-        <h2 className="font-display text-lg font-bold mb-3">Recent additions</h2>
-        {recent.length === 0 ? (
-          <div className="text-center py-12 text-muted bg-bg2 border border-border rounded-lg">
-            <p className="mb-2">Nothing logged yet.</p>
-            <Link href="/manage" className="text-accent hover:underline text-sm">
-              Add your first film or account →
+      <div className="metric-grid">
+        {metrics.map(([label, value, href, sub]) => (
+          <Link
+            key={label}
+            href={href}
+            className="metric hover:border-border-hover"
+          >
+            <div className="metric-label">{label}</div>
+            <div className="metric-value mt-2">{value}</div>
+            <p className="text-xs text-muted mt-1">{sub}</p>
+          </Link>
+        ))}
+      </div>
+      <div className="dashboard-split">
+        <section className="section-card">
+          <div className="flex justify-between items-center gap-2 mb-3">
+            <h2 className="font-medium">Storage utilisation</h2>
+            <Link
+              href="/storage"
+              className="text-xs text-muted hover:underline"
+            >
+              Details ↗
             </Link>
           </div>
+          <div className="flex flex-wrap gap-1 items-baseline">
+            <span className="metric-value">{used.toFixed(0)}</span>
+            <span className="text-muted text-sm">
+              {' '}
+              / {capacity.toFixed(0)} GB
+            </span>
+          </div>
+          <div className="h-2 rounded-full overflow-hidden bg-bg3 mt-4">
+            <div
+              className="h-full rounded-full"
+              style={{
+                width: `${Math.min(100, pct)}%`,
+                background:
+                  pct >= 95
+                    ? 'var(--danger)'
+                    : pct >= 80
+                      ? 'var(--warn)'
+                      : 'var(--good)',
+              }}
+            />
+          </div>
+          <div className="flex justify-between gap-2 text-xs mt-3 text-muted">
+            <span>{free.toFixed(1)} GB available</span>
+            <span>{pct.toFixed(1)}% used</span>
+          </div>
+        </section>
+        <section className="section-card">
+          <h2 className="font-medium">Archive catalogue</h2>
+          <p className="text-sm text-muted mt-2">
+            <ArchiveStatus />
+          </p>
+          <Link
+            href="/archive"
+            className="mt-4 inline-flex border border-border rounded-lg px-3 py-2 text-sm hover:bg-bg3"
+          >
+            Open Archive manager ↗
+          </Link>
+        </section>
+      </div>
+      <section>
+        <div className="flex justify-between items-center mb-3">
+          <h2 className="font-display text-lg font-bold">Recent additions</h2>
+          <Link href="/films" className="text-xs text-muted hover:underline">
+            View library ↗
+          </Link>
+        </div>
+        {!recent.length ? (
+          <div className="section-card text-muted text-sm">
+            No titles indexed yet.
+          </div>
         ) : (
-          <div className="border border-border rounded-lg divide-y divide-bg3 overflow-hidden">
-            {recent.map((film) => (
-              <div
-                key={film.id}
-                className="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-bg2 transition-colors"
-              >
-                <span className="flex-1 truncate">
-                  {film.title}
-                  {film.is_series && (
-                    <span className="ml-2 text-[0.65rem] px-1.5 py-0.5 rounded bg-bg3 text-muted font-mono">
-                      {film.series?.name} {film.episode_info}
-                    </span>
+          <div className="bg-bg2 border border-border rounded-xl divide-y divide-border overflow-hidden">
+            {recent.map((f) => (
+              <div key={f.id} className="flex gap-3 items-center px-4 py-3">
+                <div className="w-9 h-12 rounded bg-bg3 overflow-hidden shrink-0">
+                  {f.poster_path && (
+                    <img
+                      src={`https://image.tmdb.org/t/p/w92${f.poster_path}`}
+                      alt=""
+                      loading="lazy"
+                      className="w-full h-full object-cover"
+                    />
                   )}
-                </span>
-                <span className="text-muted font-mono text-xs">{film.year || '—'}</span>
-                <AccountBadge accountId={film.account_id} />
+                </div>
+                <div className="min-w-0 flex-1">
+                  <p className="text-sm font-medium truncate">{f.title}</p>
+                  <p className="text-xs text-muted truncate">
+                    {[
+                      f.year,
+                      f.is_series
+                        ? `${f.series?.name || ''} ${f.episode_info || ''}`
+                        : f.language,
+                    ]
+                      .filter(Boolean)
+                      .join(' · ') || '—'}
+                  </p>
+                </div>
+                <AccountBadge accountId={f.account_id} />
               </div>
             ))}
           </div>
         )}
       </section>
-
       <QuickAddButton accounts={accounts} />
     </div>
   );

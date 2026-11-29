@@ -1,5 +1,6 @@
 'use client';
 
+import ThemeControl from '@/components/ThemeControl';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase';
@@ -34,8 +35,9 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex-1 flex items-center justify-center px-4">
+    <main className="flex-1 flex items-center justify-center px-4 py-8 login-screen">
       <div className="w-full max-w-sm">
+        <div className="flex justify-end mb-4"><ThemeControl/></div>
         <div className="text-center mb-8">
           <h1 className="font-display text-3xl font-black text-accent mb-1">
             Drive Film Index
@@ -92,7 +94,7 @@ export default function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+            className="mt-2 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {loading ? 'Signing in…' : 'Sign in'}
           </button>

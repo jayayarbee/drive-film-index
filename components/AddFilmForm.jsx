@@ -2,6 +2,8 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import {readAll} from '@/lib/paged-query';
+import {titleKey} from '@/lib/reconcile';
 
 const initialState = {
   title: '',
@@ -75,6 +77,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
       return;
     }
 
+    if(form.year && (!Number.isInteger(Number(form.year)) || Number(form.year)<1 || Number(form.year)>9999)){setSaveError('Enter a valid release year.');return;}
     setSaving(true);
     const supabase = createClient();
 
@@ -89,6 +92,12 @@ export default function AddFilmForm({ accounts, onAdded }) {
       poster_path: form.poster_path || null,
     };
 
+    // Warn about possible duplicates without forbidding deliberate copies on different accounts.
+    try {
+      const candidates=await readAll(()=>{let q=supabase.from('films').select('id,title,year,account_id,letterboxd_url').eq('is_series',false);q=payload.year?q.eq('year',payload.year):q.is('year',null);return q.order('id');});
+      const key=titleKey(payload.title,payload.year), duplicate=candidates.find(f=>key?titleKey(f.title,f.year)===key:f.title.trim().toLowerCase()===payload.title.toLowerCase());
+      if(duplicate&&!window.confirm(`A similar film is already indexed (${duplicate.account_id||'unassigned'}). Add another copy?`)){setSaving(false);return;}
+    }catch(e){setSaving(false);setSaveError('Could not check for existing entries: '+e.message);return;}
     const { error } = await supabase.from('films').insert(payload);
     setSaving(false);
 
@@ -286,7 +295,7 @@ export default function AddFilmForm({ accounts, onAdded }) {
       <button
         type="submit"
         disabled={saving}
-        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+        className="mt-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
       >
         {saving ? 'Saving…' : 'Add film'}
       </button>

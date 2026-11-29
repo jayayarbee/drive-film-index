@@ -5,8 +5,8 @@ function fillColor(pct) {
 }
 
 export default function StorageBar({ usedGb, freeGb }) {
-  const total = usedGb + freeGb;
-  const pct = total > 0 ? Math.min(100, (usedGb / total) * 100) : 0;
+  const total = Math.max(0, usedGb + freeGb);
+  const pct = total > 0 ? Math.max(0, Math.min(100, (usedGb / total) * 100)) : 0;
 
   return (
     <div className="bg-bg3 rounded-full h-1.5 overflow-hidden">

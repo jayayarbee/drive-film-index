@@ -2,11 +2,14 @@ const TMDB_BASE = 'https://api.themoviedb.org/3';
 
 export async function GET(request) {
   const { searchParams } = new URL(request.url);
-  const title = searchParams.get('title');
+  const title = searchParams.get('title')?.trim();
   const year = searchParams.get('year');
 
   if (!title) {
     return Response.json({ error: 'title is required' }, { status: 400 });
+  }
+  if (title.length > 250 || (year !== null && !/^\d{4}$/.test(year))) {
+    return Response.json({ error: 'Invalid title or year' }, { status: 400 });
   }
   if (!process.env.TMDB_API_KEY) {
     return Response.json({ error: 'TMDB_API_KEY not configured' }, { status: 500 });
@@ -29,7 +32,7 @@ export async function GET(request) {
     url.searchParams.set('include_adult', 'true');
     url.searchParams.set('api_key', process.env.TMDB_API_KEY);
 
-    const res = await fetch(url.toString());
+    const res = await fetch(url, { cache: 'no-store', signal: AbortSignal.timeout(10000) });
     if (!res.ok) {
       return Response.json({ error: 'TMDB request failed' }, { status: 502 });
     }

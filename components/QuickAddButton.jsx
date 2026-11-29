@@ -50,7 +50,7 @@ export default function QuickAddButton({ accounts = [] }) {
       {/* Floating action button, fixed bottom-right, respects iOS safe area */}
       <div
         ref={menuRef}
-        className="fixed z-40 flex flex-col items-end gap-2"
+        className="quick-add fixed z-40 flex flex-col items-end gap-2"
         style={{
           right: 'max(1rem, env(safe-area-inset-right))',
           bottom: 'calc(1.25rem + env(safe-area-inset-bottom))',
@@ -76,7 +76,7 @@ export default function QuickAddButton({ accounts = [] }) {
           onClick={() => setMenuOpen((v) => !v)}
           aria-label="Quick add"
           aria-expanded={menuOpen}
-          className={`w-14 h-14 rounded-full bg-accent text-bg shadow-lg flex items-center justify-center text-2xl leading-none font-medium transition-transform hover:bg-[#f0d88a] active:scale-95 ${
+          className={`w-14 h-14 rounded-full bg-accent text-bg shadow-lg flex items-center justify-center text-2xl leading-none font-medium transition-transform hover:opacity-85 active:scale-95 ${
             menuOpen ? 'rotate-45' : ''
           }`}
           style={{ transition: 'transform 0.15s ease, background-color 0.15s ease' }}

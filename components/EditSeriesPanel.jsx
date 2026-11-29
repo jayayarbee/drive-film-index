@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import { createClient } from '@/lib/supabase';
-import { parseEpisodeInfo } from '@/lib/episodes';
+import { parseEpisodeInfo, lastEpisodeNumber } from '@/lib/episodes';
 
 export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
   const [query, setQuery] = useState('');
@@ -95,15 +95,12 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
   // appending more episodes rather than restarting at 1.
   function highestEpisodeNumber(seasonNum) {
     const nums = episodesForSeason(seasonNum)
-      .map((ep) => {
-        const m = (ep.episode_info || '').match(/E(\d{1,3})(?!.*E\d)/i);
-        return m ? parseInt(m[1], 10) : 0;
-      })
+      .map((ep) => lastEpisodeNumber(ep.episode_info))
       .filter((n) => n > 0);
     return nums.length ? Math.max(...nums) : 0;
   }
 
-  const addEpisodeCount = Math.max(0, parseInt(addCount, 10) || 0);
+  const addEpisodeCount = Math.min(1000, Math.max(0, parseInt(addCount, 10) || 0));
   const addStartNum =
     addMode === 'add-episodes' && addTargetSeason ? highestEpisodeNumber(Number(addTargetSeason)) + 1 : 1;
   const addSeasonNum =
@@ -125,7 +122,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
     setAddError('');
 
     if (addMode === 'new-season') {
-      if (!newSeasonNumber || addSeasonNum < 1) {
+      if (!Number.isInteger(Number(newSeasonNumber)) || addSeasonNum < 1 || addSeasonNum>99) {
         setAddError('Enter a valid season number.');
         return;
       }
@@ -138,10 +135,12 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
       setAddError('Pick which season to add episodes to.');
       return;
     }
-    if (addEpisodeCount < 1) {
-      setAddError('Episode count must be at least 1.');
+    if (!Number.isInteger(Number(addCount)) || Number(addCount)>1000 || addEpisodeCount < 1 || addStartNum+addEpisodeCount-1>9999) {
+      setAddError('Episode count must be an integer from 1 to 1000 and numbering must stay within 9999.');
       return;
     }
+
+    if(addMode==='add-episodes' && episodesForSeason(addSeasonNum).some(ep=>parseEpisodeInfo(ep.episode_info).kind==='whole')){setAddError('This season has a whole-season entry. Review it before appending numbered episodes.');return;}
 
     const accountFor = (epNum) =>
       addAccountMode === 'single' ? addSingleAccount : addPerEpisodeAccounts[epNum];
@@ -203,6 +202,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
     e.preventDefault();
     setError('');
     setSuccessMsg('');
+    if(!form.name.trim()){setError('Series name is required.');return;}
     setSaving(true);
 
     const supabase = createClient();
@@ -234,7 +234,8 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
         .eq('id', ep.id);
       if (epError) {
         setSaving(false);
-        setError(`Failed updating an episode: ${epError.message}`);
+        setError(`Series details were saved, but some episode changes may not have been saved: ${epError.message}. Reopen this series to review the current records.`);
+        onChanged?.();
         return;
       }
     }
@@ -557,7 +558,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
                   type="button"
                   onClick={handleAddToSeries}
                   disabled={addSaving || addEpisodeCount < 1}
-                  className="bg-accent text-bg font-medium text-sm rounded-md py-2 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+                  className="bg-accent text-bg font-medium text-sm rounded-md py-2 hover:opacity-85 transition-colors disabled:opacity-50"
                 >
                   {addSaving
                     ? 'Adding…'
@@ -671,7 +672,7 @@ export default function EditSeriesPanel({ seriesList, accounts, onChanged }) {
           <button
             type="submit"
             disabled={saving}
-            className="bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+            className="bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
           >
             {saving ? 'Saving…' : 'Save changes'}
           </button>

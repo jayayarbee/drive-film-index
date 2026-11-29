@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import {readAll} from '@/lib/paged-query';
 import AddFilmForm from './AddFilmForm';
 import AddSeriesForm from './AddSeriesForm';
 import AddAccountForm from './AddAccountForm';
@@ -19,6 +20,7 @@ const TABS = [
 ];
 
 export default function ManageClient({ initialAccounts, initialFilms, initialSeries }) {
+  const [refreshError,setRefreshError]=useState('');
   const [tab, setTab] = useState('add-film');
   const [accounts, setAccounts] = useState(initialAccounts);
   const [films, setFilms] = useState(initialFilms);
@@ -26,22 +28,8 @@ export default function ManageClient({ initialAccounts, initialFilms, initialSer
 
   const refresh = useCallback(async () => {
     const supabase = createClient();
-    const [accountsRes, filmsRes, seriesRes] = await Promise.all([
-      supabase.from('accounts').select('*').order('id'),
-      supabase.from('films').select('*, accounts(id, profile, email)').order('title'),
-      supabase.from('series').select('*').order('name'),
-    ]);
-    if (accountsRes.data) setAccounts(accountsRes.data);
-    if (filmsRes.data) setFilms(filmsRes.data);
-    if (seriesRes.data && filmsRes.data) {
-      const episodes = filmsRes.data.filter((f) => f.is_series);
-      setSeries(
-        seriesRes.data.map((s) => ({
-          ...s,
-          episodes: episodes.filter((ep) => ep.series_id === s.id),
-        }))
-      );
-    }
+    try {const [nextAccounts,nextFilms,nextSeries]=await Promise.all([readAll(()=>supabase.from('accounts').select('*').order('id')),readAll(()=>supabase.from('films').select('*, accounts(id, profile, email)').order('title').order('id')),readAll(()=>supabase.from('series').select('*').order('name').order('id'))]);setAccounts(nextAccounts);setFilms(nextFilms);setSeries(nextSeries.map(s=>({...s,episodes:nextFilms.filter(f=>f.is_series&&f.series_id===s.id)})));setRefreshError('');}catch(e){setRefreshError('Unable to refresh records: '+e.message);}
+
   }, []);
 
   return (
@@ -64,6 +52,7 @@ export default function ManageClient({ initialAccounts, initialFilms, initialSer
         ))}
       </div>
 
+      {refreshError&&<p role="alert" className="text-danger text-sm mb-4">{refreshError}</p>}
       <div className="max-w-xl">
         {tab === 'add-film' && (
           <AddFilmForm accounts={accounts} onAdded={refresh} />

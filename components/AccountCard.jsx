@@ -3,15 +3,16 @@
 import { useState } from 'react';
 import { profileBadgeStyle } from '@/lib/colors';
 import { useRouter } from 'next/navigation';
+import {ACCOUNT_CAPACITY,freeSpace} from '@/lib/storage';
 import StorageBar from './StorageBar';
 import AccountDetailModal from './AccountDetailModal';
 
 export default function AccountCard({ account }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
-  const { id, email, two_fa, used_gb, free_gb } = account;
+  const { id, email, two_fa, used_gb } = account;
   const isEmpty = Number(used_gb) === 0;
-  const total = Number(used_gb) + Number(free_gb);
+  const total = ACCOUNT_CAPACITY;
   const pct = total > 0 ? (Number(used_gb) / total) * 100 : 0;
 
   return (
@@ -20,7 +21,7 @@ export default function AccountCard({ account }) {
       type="button"
       onClick={() => setOpen(true)}
       className={`text-left w-full bg-bg2 border border-border rounded-lg p-4 transition-colors hover:border-border-hover cursor-pointer ${
-        isEmpty ? 'opacity-40' : ''
+        isEmpty ? 'account-empty' : ''
       }`}
     >
       <div className="flex items-center gap-2 mb-3">
@@ -41,7 +42,7 @@ export default function AccountCard({ account }) {
 
       <p className="text-xs text-muted truncate mb-3">{email || 'no email set'}</p>
 
-      <StorageBar usedGb={Number(used_gb)} freeGb={Number(free_gb)} />
+      <StorageBar usedGb={Number(used_gb)} freeGb={freeSpace(used_gb)} />
 
       <div className="flex justify-between mt-1.5 font-mono text-xs text-muted">
         <span>{Number(used_gb).toFixed(2)} GB used</span>

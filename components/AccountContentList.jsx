@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { createClient } from '@/lib/supabase';
+import {readAll} from '@/lib/paged-query';
 import { parseEpisodeInfo } from '@/lib/episodes';
 
 export default function AccountContentList({ accountId }) {
@@ -30,17 +31,9 @@ export default function AccountContentList({ accountId }) {
     // every episode. A single embedded `series:series_id(...)` select can
     // silently drop a row if the nested join doesn't resolve for it, which
     // is the likely cause of lone episodes disappearing here.
-    const { data: accountFilms, error: filmsError } = await supabase
-      .from('films')
-      .select('id, title, year, is_series, series_id, season_number, episode_info')
-      .eq('account_id', accountId)
-      .order('title', { ascending: true });
-
-    if (filmsError) {
-      setLoading(false);
-      setError(filmsError.message);
-      return;
-    }
+    let accountFilms;
+    try { accountFilms=await readAll(()=>supabase.from('films').select('id, title, year, is_series, series_id, season_number, episode_info').eq('account_id',accountId).order('title').order('id')); }
+    catch(e){setLoading(false);setError(e.message);return;}
 
     const standalone = (accountFilms || []).filter((f) => !f.is_series);
     const episodeRows = (accountFilms || []).filter((f) => f.is_series);

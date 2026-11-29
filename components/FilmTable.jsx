@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState, useCallback } from 'react';
+import { useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import AccountBadge from './AccountBadge';
 import FilmDetailPanel from './FilmDetailPanel';
@@ -12,6 +12,9 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   const searchParams = useSearchParams();
   const handleChanged = onChanged ?? (() => router.refresh());
   const [search, setSearch] = useState('');
+  const [sort,setSort]=useState('title');
+  const [genre,setGenre]=useState('');
+  const genres=useMemo(()=>[...new Set(films.flatMap(f=>(f.genre||'').split(',').map(g=>g.trim()).filter(Boolean)))].sort(),[films]);
   const [profileFilter, setProfileFilter] = useState('');
   const [langFilter, setLangFilter] = useState('');
   const [yearFrom, setYearFrom] = useState('');
@@ -19,36 +22,27 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   // Page and view live in the URL (?page=3&view=table) so a refresh, back
   // button, or shared link lands you back where you were, instead of
   // always resetting to page 1 / grid view.
-  const initialPage = Number(searchParams.get('page')) || 1;
-  const initialView = searchParams.get('view') === 'table' ? 'table' : 'grid';
-  const [page, setPageState] = useState(initialPage);
+  const page = Math.max(1, Math.floor(Number(searchParams.get('page')) || 1));
+  const view = searchParams.get('view') === 'table' ? 'table' : 'grid';
   const [selected, setSelected] = useState(null);
-  const [view, setViewState] = useState(initialView);
 
-  const updateUrl = useCallback(
-    (nextPage, nextView) => {
-      const params = new URLSearchParams(searchParams.toString());
-      if (nextPage > 1) params.set('page', String(nextPage));
-      else params.delete('page');
-      if (nextView === 'table') params.set('view', 'table');
-      else params.delete('view');
-      const qs = params.toString();
-      router.replace(qs ? `?${qs}` : '?', { scroll: false });
-    },
-    [router, searchParams]
-  );
-
+  function updateUrl(nextPage, nextView) {
+    const params = new URLSearchParams(window.location.search);
+    if (nextPage > 1) params.set('page', String(nextPage));
+    else params.delete('page');
+    if (nextView === 'table') params.set('view', 'table');
+    else params.delete('view');
+    const qs = params.toString();
+    const next = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
+    if (next !== window.location.pathname + window.location.search + window.location.hash) {
+      window.history.replaceState(null, '', next);
+    }
+  }
   function setPage(next) {
-    const resolved = typeof next === 'function' ? next(page) : next;
-    setPageState(resolved);
-    updateUrl(resolved, view);
+    const resolved = typeof next === 'function' ? next(currentPage) : next;
+    updateUrl(Math.max(1, Math.min(totalPages, resolved)), view);
   }
-
-  function setView(next) {
-    setViewState(next);
-    setPageState(1); // switching views resets to page 1, same as filtering
-    updateUrl(1, next);
-  }
+  function setView(next) { updateUrl(1, next); }
 
   const languages = useMemo(
     () => [...new Set(films.map((f) => f.language).filter(Boolean))].sort(),
@@ -58,20 +52,21 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
   const filtered = useMemo(() => {
     const q = search.trim().toLowerCase();
     return films.filter((f) => {
+      if(genre && !(f.genre||'').split(',').map(g=>g.trim()).includes(genre)) return false;
       if (q && !f.title.toLowerCase().includes(q)) return false;
       if (profileFilter && f.accounts?.profile !== profileFilter) return false;
       if (langFilter && f.language !== langFilter) return false;
-      if (yearFrom && f.year && f.year < Number(yearFrom)) return false;
-      if (yearTo && f.year && f.year > Number(yearTo)) return false;
+      if (yearFrom && (!f.year || f.year < Number(yearFrom))) return false;
+      if (yearTo && (!f.year || f.year > Number(yearTo))) return false;
       return true;
-    });
-  }, [films, search, profileFilter, langFilter, yearFrom, yearTo]);
+    }).sort((a,b)=>sort==='recent'?String(b.created_at||'').localeCompare(String(a.created_at||'')):sort==='year'?(b.year||0)-(a.year||0):a.title.localeCompare(b.title));
+  }, [films, search, profileFilter, langFilter, yearFrom, yearTo,sort,genre]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   // Clamp so a stale/bookmarked ?page= that's now out of range (e.g. after
   // filtering shrinks the result set) falls back to the last valid page
   // instead of showing nothing — computed directly, no effect needed.
-  const currentPage = Math.min(page, totalPages);
+  const currentPage = Math.max(1, Math.min(page, totalPages));
   const pageItems = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
 
   function resetPage() {
@@ -90,9 +85,11 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
             setSearch(e.target.value);
             resetPage();
           }}
+          aria-label="Search films"
           className="flex-1 min-w-[180px] bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors"
         />
         <select
+          aria-label="Profile"
           value={profileFilter}
           onChange={(e) => {
             setProfileFilter(e.target.value);
@@ -108,6 +105,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
           ))}
         </select>
         <select
+          aria-label="Language"
           value={langFilter}
           onChange={(e) => {
             setLangFilter(e.target.value);
@@ -124,6 +122,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
         </select>
         <input
           type="number"
+          aria-label="Year from"
           placeholder="Year from"
           value={yearFrom}
           onChange={(e) => {
@@ -134,6 +133,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
         />
         <input
           type="number"
+          aria-label="Year to"
           placeholder="Year to"
           value={yearTo}
           onChange={(e) => {
@@ -142,6 +142,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
           }}
           className="w-28 bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent"
         />
+        <select aria-label="Genre" value={genre} onChange={e=>{setGenre(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="">All genres</option>{genres.map(g=><option key={g}>{g}</option>)}</select>
+        <select aria-label="Sort films" value={sort} onChange={e=>{setSort(e.target.value);resetPage()}} className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm"><option value="title">Title A–Z</option><option value="year">Newest year</option><option value="recent">Recently added</option></select>
         <span className="font-mono text-xs text-muted whitespace-nowrap">
           {filtered.length} film{filtered.length !== 1 ? 's' : ''}
         </span>
@@ -184,7 +186,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
         </>
       ) : (
         <div className="overflow-x-auto border border-border rounded-lg">
-          <table className="w-full text-sm border-collapse">
+          <table className="film-table w-full text-sm border-collapse">
             <thead>
               <tr className="border-b border-border">
                 {['Title', 'Year', 'Language', 'Genre', 'Account', 'Profile'].map((h) => (
@@ -202,6 +204,8 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged })
                 <tr
                   key={film.id}
                   onClick={() => setSelected(film)}
+                  tabIndex={0}
+                  onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();setSelected(film)}}}
                   className={`border-b border-bg3 cursor-pointer hover:bg-bg2 transition-colors ${
                     selected?.id === film.id ? 'bg-bg2' : ''
                   }`}

@@ -1,5 +1,6 @@
 import { getAccounts, getDistinctProfiles } from '@/lib/data';
 import { profileColor } from '@/lib/colors';
+import {storageTotals} from '@/lib/storage';
 import AccountCard from '@/components/AccountCard';
 
 export default async function StoragePage() {
@@ -22,14 +23,10 @@ export default async function StoragePage() {
   }
 
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col gap-8"><div><h1 className="font-display text-3xl font-bold">Storage</h1><p className="text-sm text-muted mt-1">Account capacity and allocation</p></div>
       {profiles.map((profile) => {
         const profileAccounts = accounts.filter((a) => a.profile === profile);
-        const totalUsed = profileAccounts.reduce((s, a) => s + Number(a.used_gb), 0);
-        const totalCapacity = profileAccounts.reduce(
-          (s, a) => s + Number(a.used_gb) + Number(a.free_gb),
-          0
-        );
+        const {used:totalUsed,capacity:totalCapacity}=storageTotals(profileAccounts);
         const activeCount = profileAccounts.filter((a) => Number(a.used_gb) > 0).length;
 
         return (

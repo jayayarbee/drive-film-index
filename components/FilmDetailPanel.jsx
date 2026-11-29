@@ -8,8 +8,8 @@ import { PencilIcon, XIcon, TrashIcon } from './icons';
 const inputClass =
   'w-full bg-bg3 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent transition-colors';
 
-export default function FilmDetailPanel({ film, accounts, onClose, onChanged, className = '' }) {
-  const [editing, setEditing] = useState(false);
+export default function FilmDetailPanel({ film, accounts, onClose, onChanged, className = '', initialEditing = false }) {
+  const [editing, setEditing] = useState(initialEditing);
   const [form, setForm] = useState(() => toForm(film));
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
@@ -73,6 +73,8 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
   async function handleSave(e) {
     e.preventDefault();
     setError('');
+    if(!form.title.trim()){setError('Title is required.');return;}
+    if(form.year && (!Number.isInteger(Number(form.year)) || Number(form.year)<1 || Number(form.year)>9999)){setError('Enter a valid four-digit release year.');return;}
     setSaving(true);
 
     const supabase = createClient();
@@ -323,7 +325,7 @@ export default function FilmDetailPanel({ film, accounts, onClose, onChanged, cl
             <button
               type="submit"
               disabled={saving}
-              className="flex-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:bg-[#f0d88a] transition-colors disabled:opacity-50"
+              className="flex-1 bg-accent text-bg font-medium text-sm rounded-md py-2.5 hover:opacity-85 transition-colors disabled:opacity-50"
             >
               {saving ? 'Saving…' : 'Save changes'}
             </button>

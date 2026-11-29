@@ -1,25 +1,6 @@
-import { Playfair_Display, DM_Sans, DM_Mono } from "next/font/google";
 import "./globals.css";
+import { GeistSans } from "geist/font/sans";
 import ServiceWorkerRegister from "@/components/ServiceWorkerRegister";
-
-const playfair = Playfair_Display({
-  variable: "--font-display-raw",
-  subsets: ["latin"],
-  weight: ["700", "900"],
-});
-
-const dmSans = DM_Sans({
-  variable: "--font-sans-raw",
-  subsets: ["latin"],
-  weight: ["300", "400", "500"],
-});
-
-const dmMono = DM_Mono({
-  variable: "--font-mono-raw",
-  subsets: ["latin"],
-  weight: ["400", "500"],
-});
-
 export const metadata = {
   title: "Drive Film Index",
   description: "Personal film & series library across Google Drive accounts",
@@ -31,25 +12,26 @@ export const metadata = {
   },
   icons: {
     icon: "/icons/icon-512.png",
-    apple: "/icons/icon-192.png",
+    apple: "/icons/apple-touch-icon.png",
   },
 };
 
 export const viewport = {
-  themeColor: "#0c0c0e",
+  themeColor: "#101113",
   viewportFit: "cover",
   initialScale: 1,
   width: "device-width",
-  userScalable: false,
+
 };
 
 export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
-      className={`${playfair.variable} ${dmSans.variable} ${dmMono.variable} h-full antialiased`}
+      className={GeistSans.variable + " h-full antialiased"} suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-bg text-text">
+        <script dangerouslySetInnerHTML={{__html: `try { var m=localStorage.getItem("dfi-theme")||"system"; document.documentElement.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m; } catch(e) {}`}} />
         <ServiceWorkerRegister />
         {children}
       </body>
