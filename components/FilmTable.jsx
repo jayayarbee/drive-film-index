@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { normalizeSearchText } from '@/lib/title-search';
 import AccountBadge from './AccountBadge';
 import FilmDetailPanel from './FilmDetailPanel';
 import SeriesDetailPanel from './SeriesDetailPanel';
@@ -54,10 +55,10 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   );
 
   const filtered = useMemo(() => {
-    const q = search.trim().toLowerCase();
+    const q = normalizeSearchText(search);
     return films.filter((f) => {
       if(genre && !(f.genre||'').split(',').map(g=>g.trim()).includes(genre)) return false;
-      if (q && !f.title.toLowerCase().includes(q)) return false;
+      if (q && !normalizeSearchText(f.title).includes(q)) return false;
       if (profileFilter && !(f.profiles ?? [f.accounts?.profile]).includes(profileFilter)) return false;
       if (langFilter && !(f.languages ?? [f.language]).includes(langFilter)) return false;
       if (yearFrom && (!f.year || f.year < Number(yearFrom))) return false;
