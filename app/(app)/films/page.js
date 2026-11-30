@@ -1,5 +1,6 @@
 import { getFilmsOnly, getDistinctProfiles, getAccounts } from '@/lib/data';
 import FilmTable from '@/components/FilmTable';
+import LibraryTabs from '@/components/LibraryTabs';
 
 export default async function FilmsPage() {
   const [films, accounts] = await Promise.all([getFilmsOnly(), getAccounts()]);
@@ -7,6 +8,7 @@ export default async function FilmsPage() {
 
   return (
     <div>
+      <LibraryTabs current="Films" />
       {films.length === 0 ? (
         <>
           <h1 className="font-display text-2xl font-bold mb-4">Films</h1>

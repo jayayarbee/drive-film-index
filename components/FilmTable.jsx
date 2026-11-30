@@ -21,7 +21,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   const [genre,setGenre]=useState('');
   const genres=useMemo(()=>[...new Set(films.flatMap(f=>(f.genre||'').split(',').map(g=>g.trim()).filter(Boolean)))].sort(),[films]);
   const [profileFilter, setProfileFilter] = useState('');
-  const [langFilter, setLangFilter] = useState('');
+  const langFilter = searchParams.get('language') ?? '';
   const [yearFrom, setYearFrom] = useState('');
   const [yearTo, setYearTo] = useState('');
   const filtersDialog = useRef(null);
@@ -33,12 +33,14 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   const view = searchParams.get('view') === 'table' ? 'table' : 'grid';
   const [selected, setSelected] = useState(null);
 
-  function updateUrl(nextPage, nextView) {
+  function updateUrl(nextPage, nextView, nextLanguage = langFilter) {
     const params = new URLSearchParams(window.location.search);
     if (nextPage > 1) params.set('page', String(nextPage));
     else params.delete('page');
     if (nextView === 'table') params.set('view', 'table');
     else params.delete('view');
+    if (nextLanguage) params.set('language', nextLanguage);
+    else params.delete('language');
     const qs = params.toString();
     const next = window.location.pathname + (qs ? `?${qs}` : '') + window.location.hash;
     if (next !== window.location.pathname + window.location.search + window.location.hash) {
@@ -81,11 +83,10 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
   }
   function clearFilters() {
     setProfileFilter('');
-    setLangFilter('');
     setGenre('');
     setYearFrom('');
     setYearTo('');
-    resetPage();
+    updateUrl(1, view, '');
   }
   const selectedId = selected?.id ?? searchParams.get('item');
   const selectedItem = films.find((item) => String(item.id) === String(selectedId));
@@ -133,10 +134,7 @@ export default function FilmTable({ films, accounts = [], profiles, onChanged, s
         <select
           aria-label="Language"
           value={langFilter}
-          onChange={(e) => {
-            setLangFilter(e.target.value);
-            resetPage();
-          }}
+          onChange={(e) => updateUrl(1, view, e.target.value)}
           className="bg-bg2 border border-border rounded-md px-3 py-2 text-sm outline-none focus:border-accent cursor-pointer"
         >
           <option value="">All languages</option>

@@ -1,82 +1,95 @@
 'use client';
 
+import Link from 'next/link';
 import { useMemo, useState } from 'react';
-import { languageFamily, languageFamilyColor, FAMILY_COLORS } from '@/lib/languages';
+import { FAMILY_COLORS, languageFamily } from '@/lib/languages';
 import { profileColor } from '@/lib/colors';
 
-export default function LangChart({ films, profiles }) {
-  const [byProfile, setByProfile] = useState(false);
+const percentage = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 1 });
+const profileLabel = (profile) => profile ? `Profile ${profile}` : 'Unassigned';
+const segmentColor = (profile) => profile ? profileColor(profile) : 'var(--muted)';
 
-  const counts = useMemo(() => {
-    const map = {};
-    for (const f of films) {
-      const lang = f.language || 'Unknown';
-      if (!map[lang]) map[lang] = { total: 0, byProfile: {} };
-      map[lang].total += 1;
-      const p = f.accounts?.profile || '—';
-      map[lang].byProfile[p] = (map[lang].byProfile[p] || 0) + 1;
+export default function LangChart({ films }) {
+  const [byProfile, setByProfile] = useState(false);
+  const { languages, profiles, families } = useMemo(() => {
+    const counts = new Map();
+    const profiles = new Set();
+    for (const film of films) {
+      const language = film.language || null;
+      const profile = film.accounts?.profile || null;
+      profiles.add(profile);
+      if (!counts.has(language)) counts.set(language, { total: 0, profiles: new Map() });
+      const entry = counts.get(language);
+      entry.total++;
+      entry.profiles.set(profile, (entry.profiles.get(profile) ?? 0) + 1);
     }
-    return Object.entries(map).sort((a, b) => b[1].total - a[1].total);
+    const languages = [...counts].sort(([a, left], [b, right]) => right.total - left.total || (a ?? 'Unknown').localeCompare(b ?? 'Unknown'));
+    return {
+      languages,
+      profiles: [...profiles].sort((a, b) => (a ?? '').localeCompare(b ?? '')),
+      families: [...new Set(languages.map(([language]) => languageFamily(language)))],
+    };
   }, [films]);
 
-  const max = counts.length ? counts[0][1].total : 1;
-  const families = [...new Set(counts.map(([lang]) => languageFamily(lang)))];
+  const max = languages[0]?.[1].total ?? 1;
+  const legend = byProfile ? profiles.map((profile) => [profileLabel(profile), segmentColor(profile)])
+    : families.map((family) => [family, FAMILY_COLORS[family]]);
 
   return (
     <div>
-      <div className="flex items-center justify-between mb-5">
-        <div className="flex gap-4 flex-wrap">
-          {families.map((fam) => (
-            <span key={fam} className="flex items-center gap-1.5 text-xs text-muted">
-              <span
-                className="w-2.5 h-2.5 rounded-full inline-block"
-                style={{ background: FAMILY_COLORS[fam] }}
-              />
-              {fam}
-            </span>
+      <div className="mb-4 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <ul aria-label={byProfile ? 'Profile legend' : 'Language family legend'} className="flex flex-wrap gap-x-4 gap-y-2 text-xs text-muted">
+          {legend.map(([label, color]) => (
+            <li key={label} className="flex items-center gap-1.5">
+              <span aria-hidden="true" className="size-2.5 rounded-full" style={{ background: color }} />
+              {label}
+            </li>
           ))}
-        </div>
-        <label className="flex items-center gap-2 text-xs text-muted cursor-pointer">
-          <input
-            type="checkbox"
-            checked={byProfile}
-            onChange={(e) => setByProfile(e.target.checked)}
-            className="accent-[var(--accent)]"
-          />
+        </ul>
+        <label className="flex min-h-11 cursor-pointer items-center gap-2 text-sm text-muted">
+          <input type="checkbox" checked={byProfile} onChange={(event) => setByProfile(event.target.checked)} className="accent-[var(--accent)]" />
           Breakdown by profile
         </label>
       </div>
-
-      <div className="flex flex-col gap-2.5">
-        {counts.map(([lang, data]) => (
-          <div key={lang} className="flex items-center gap-3">
-            <span className="w-28 text-sm text-muted text-right shrink-0">{lang}</span>
-            <div className="flex-1 bg-bg3 rounded h-5 overflow-hidden flex">
-              {byProfile ? (
-                Object.entries(data.byProfile).map(([profile, n]) => (
-                  <div
-                    key={profile}
-                    style={{
-                      width: `${(n / max) * 100}%`,
-                      background: profile === '—' ? '#555' : profileColor(profile),
-                    }}
-                    title={`${profile}: ${n}`}
-                  />
-                ))
-              ) : (
-                <div
-                  className="h-full rounded"
-                  style={{
-                    width: `${(data.total / max) * 100}%`,
-                    background: languageFamilyColor(lang),
-                  }}
-                />
+      <ul className="overflow-hidden rounded-xl border border-border bg-bg2 divide-y divide-border">
+        {languages.map(([language, data]) => {
+          const label = language ?? 'Unknown';
+          const segments = profiles.filter((profile) => data.profiles.has(profile));
+          const content = (
+            <>
+              <span className="min-w-0 break-words font-medium">{label}</span>
+              <span className="justify-self-end whitespace-nowrap text-xs tabular-nums text-muted sm:order-3">
+                {data.total} · {percentage.format(data.total / films.length)}
+              </span>
+              <span aria-hidden="true" className="col-span-2 flex h-2.5 overflow-hidden rounded-full bg-bg3 sm:col-span-1">
+                {byProfile ? segments.map((profile) => (
+                  <span key={profile ?? ''} style={{ width: `${data.profiles.get(profile) / max * 100}%`, background: segmentColor(profile) }} />
+                )) : (
+                  <span className="rounded-full" style={{ width: `${data.total / max * 100}%`, background: FAMILY_COLORS[languageFamily(language)] }} />
+                )}
+              </span>
+            </>
+          );
+          const rowClass = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[minmax(7rem,1fr)_minmax(0,3fr)_6rem]';
+          return (
+            <li key={language ?? ''}>
+              {language ? (
+                <Link href={{ pathname: '/films', query: { language } }} prefetch={false} className={`${rowClass} hover:bg-bg3 focus-visible:outline-2 focus-visible:-outline-offset-2`}>
+                  {content}
+                </Link>
+              ) : <div className={rowClass}>{content}</div>}
+              {byProfile && (
+                <details className="px-4 pb-2 text-xs text-muted">
+                  <summary aria-label={`Profile counts for ${label}`} className="min-h-11 cursor-pointer py-3.5 hover:text-text">Profile counts</summary>
+                  <ul className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
+                    {segments.map((profile) => <li key={profile ?? ''}>{profileLabel(profile)} · {data.profiles.get(profile)}</li>)}
+                  </ul>
+                </details>
               )}
-            </div>
-            <span className="font-mono text-xs text-text w-8 shrink-0">{data.total}</span>
-          </div>
-        ))}
-      </div>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }

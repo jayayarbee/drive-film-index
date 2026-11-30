@@ -1,9 +1,8 @@
-import { getFilmsOnly, getDistinctProfiles, getAccounts } from '@/lib/data';
+import { getFilmsOnly } from '@/lib/data';
 import LangChart from '@/components/LangChart';
 
 export default async function LanguagesPage() {
-  const [films, accounts] = await Promise.all([getFilmsOnly(), getAccounts()]);
-  const profiles = getDistinctProfiles(accounts);
+  const films = await getFilmsOnly();
 
   return (
     <div>
@@ -11,7 +10,7 @@ export default async function LanguagesPage() {
       {films.length === 0 ? (
         <div className="text-center py-20 text-muted">No films logged yet.</div>
       ) : (
-        <LangChart films={films} profiles={profiles} />
+        <LangChart films={films} />
       )}
     </div>
   );

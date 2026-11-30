@@ -10,10 +10,9 @@ const items = [
   ['/', 'Overview', 'M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z'],
   [
     '/films',
-    'Films',
+    'Library',
     'M3 4h18v16H3z M7 4v16 M17 4v16 M3 9h4 M3 15h4 M17 9h4 M17 15h4',
   ],
-  ['/series', 'Series', 'M3 5h18v13H3z M8 22h8 M12 18v4'],
   ['/storage', 'Storage', 'M3 5h18v14H3z M3 14h18 M7 17h1'],
   ['/archive', 'Archive', 'M4 7h16v14H4z M3 3h18v4H3z M9 11h6'],
   [
@@ -23,6 +22,8 @@ const items = [
   ],
   ['/manage', 'Manage', 'M12 3v18 M3 12h18'],
 ];
+const mobileItems = items.slice(0, 4);
+const moreItems = items.slice(4);
 function Glyph({ path }) {
   return (
     <svg
@@ -69,20 +70,23 @@ export default function Navbar() {
     router.replace('/login');
     router.refresh();
   }
-  const nav = (item) => (
-    <Link
-      key={item[0]}
-      href={item[0]}
-      aria-label={item[1]}
-      title={item[1]}
-      aria-current={pathname === item[0] ? 'page' : undefined}
-      onClick={() => setMore(false)}
-      className={'nav-link ' + (pathname === item[0] ? 'active' : '')}
-    >
-      <Glyph path={item[2]} />
-      <span>{item[1]}</span>
-    </Link>
-  );
+  const nav = ([href, label, icon]) => {
+    const active = pathname === href || (href === '/films' && pathname === '/series');
+    return (
+      <Link
+        key={href}
+        href={href}
+        aria-label={label}
+        title={label}
+        aria-current={active ? 'page' : undefined}
+        onClick={() => setMore(false)}
+        className={`nav-link${active ? ' active' : ''}`}
+      >
+        <Glyph path={icon} />
+        <span>{label}</span>
+      </Link>
+    );
+  };
   return (
     <>
       <aside className="desktop-nav" data-collapsed={collapsed}>
@@ -125,9 +129,9 @@ export default function Navbar() {
         </div>
       </header>
       <nav className="mobile-nav" aria-label="Mobile navigation">
-        {items.slice(0, 4).map(nav)}
+        {mobileItems.map(nav)}
         <button
-          className={`nav-link${items.slice(4).some(([href]) => href === pathname) ? ' active' : ''}`}
+          className={`nav-link${moreItems.some(([href]) => href === pathname) ? ' active' : ''}`}
           aria-expanded={more}
           onClick={() => setMore(!more)}
         >
@@ -137,7 +141,7 @@ export default function Navbar() {
       </nav>
       {more && (
         <div className="mobile-more">
-          {items.slice(4).map(nav)}
+          {moreItems.map(nav)}
           <button className="nav-link" onClick={signOut}>
             Sign out
           </button>

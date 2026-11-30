@@ -1,5 +1,6 @@
 import { getAccounts, getDistinctProfiles, getSeriesWithEpisodes } from '@/lib/data';
 import FilmTable from '@/components/FilmTable';
+import LibraryTabs from '@/components/LibraryTabs';
 import { seriesLanguages } from '@/lib/languages';
 
 export default async function SeriesPage() {
@@ -14,6 +15,7 @@ export default async function SeriesPage() {
 
   return (
     <div>
+      <LibraryTabs current="Series" />
       {series.length === 0 ? (
         <>
           <h1 className="font-display text-2xl font-bold mb-4">Series</h1>
