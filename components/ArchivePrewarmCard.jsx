@@ -1,6 +1,7 @@
 'use client';
 import { useEffect, useRef, useState } from 'react';
 const delay = (ms) => new Promise((r) => setTimeout(r, ms));
+const isActive = (job) => ['scan', 'build'].includes(job?.phase);
 async function api(action = 'status', method = 'GET') {
   const r = await fetch(`/api/archive?action=${action}`, {
     method,
@@ -14,7 +15,7 @@ async function api(action = 'status', method = 'GET') {
       'Invalid server response; sign in again if your session expired.',
     );
   }
-  if (!r.ok || d.error) throw new Error(d.error || `HTTP ${r.status}`);
+  if (!r.ok || d.error) throw Object.assign(new Error(d.error || `HTTP ${r.status}`), { code: d.code });
   return d;
 }
 export default function ArchivePrewarmCard() {
@@ -59,18 +60,46 @@ export default function ArchivePrewarmCard() {
     setBusy(true);
     setMessage('');
     try {
-      let job = await api('sync', 'POST');
-      log(`Sync ${job.phase || 'started'}`);
-      await refresh();
+      let job = status?.job;
+      if (!isActive(job)) {
+        try {
+          job = await api('sync', 'POST');
+        } catch (error) {
+          if (error.code !== 'sync_active') throw error;
+          job = (await refresh())?.job;
+          if (!isActive(job)) throw error;
+        }
+      }
+      log(isActive(status?.job) ? 'Resuming sync batches' : `Sync ${job.phase || 'started'}`);
+      let staleReads = 0;
       while (
         running.current &&
         mounted.current &&
         !job.paused &&
-        ['scan', 'build'].includes(job.phase)
+        isActive(job)
       ) {
-        await delay(3500);
+        await delay(staleReads ? 5000 : 3500);
         if (!running.current || !mounted.current) break;
-        job = await api('step', 'POST');
+        try {
+          const next = await api('step', 'POST');
+          if (next.idle) throw Object.assign(new Error('No active batch was found.'), { code: 'sync_inactive' });
+          job = next;
+          staleReads = 0;
+        } catch (error) {
+          if (error.code !== 'sync_inactive') throw error;
+          const current = (await refresh())?.job;
+          if (current?.paused) throw new Error('Synchronisation is paused.');
+          if (current?.phase === 'failed' && current.started === job.started) {
+            throw new Error(current.lastError || 'Sync failed; previous catalogue retained.');
+          }
+          if (current?.phase === 'done' && current.started && current.started === job.started) {
+            log('Sync completed');
+            break;
+          }
+          if (++staleReads >= 12) throw new Error('Archive status did not settle. Refresh to check the job, then resume if it is still active.');
+          if (staleReads === 1) log('Waiting for the Worker to confirm the active job');
+          continue;
+        }
         log(job.phase === 'done'
           ? 'Sync completed'
           : `${job.phase}: ${job.processed ?? 0}/${job.total ?? job.scanned ?? 0} processed`);
@@ -174,12 +203,11 @@ export default function ArchivePrewarmCard() {
             disabled={
               busy ||
               !status ||
-              j?.paused ||
-              ['scan', 'build'].includes(j?.phase)
+              j?.paused
             }
             className="bg-accent text-bg rounded-lg px-4 py-3 text-sm disabled:opacity-50"
           >
-            {busy ? 'Syncing…' : 'Sync now'}
+            {busy ? 'Syncing…' : isActive(j) ? 'Resume sync' : 'Sync now'}
           </button>
           <button
             onClick={refresh}

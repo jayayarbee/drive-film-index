@@ -25,9 +25,13 @@ test('Archive proxy authenticates owner, rejects cross-origin writes and allowli
   assert.equal((await mod.POST(new Request(base+'sync',{method:'POST',headers:{Origin:'https://other.invalid'}}))).status,403);
   assert.equal((await mod.POST(new Request(base+'step',{method:'POST',headers:{Origin:origin}}))).status,200);
   assert.equal(forwarded.length,3);
-  assert.equal((await mod.POST(new Request(base+'sync',{method:'POST',headers:{Origin:origin}}))).status,409);
+  const activeConflict = await mod.POST(new Request(base+'sync',{method:'POST',headers:{Origin:origin}}));
+  assert.equal(activeConflict.status,409);
+  assert.equal((await activeConflict.json()).code,'sync_active');
   paused=true;
-  assert.equal((await mod.POST(new Request(base+'step',{method:'POST',headers:{Origin:origin}}))).status,409);
+  const pausedConflict = await mod.POST(new Request(base+'step',{method:'POST',headers:{Origin:origin}}));
+  assert.equal(pausedConflict.status,409);
+  assert.equal((await pausedConflict.json()).code,'sync_paused');
   user={id:'not-owner'};assert.equal((await mod.GET(new Request(base+'status'))).status,403);
   user=null;assert.equal((await mod.GET(new Request(base+'status'))).status,401);
   user={id:'owner'};delete process.env.OWNER_USER_ID;assert.equal((await mod.GET(new Request(base+'status'))).status,503);

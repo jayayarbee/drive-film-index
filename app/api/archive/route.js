@@ -72,6 +72,7 @@ async function handle(request, method) {
       if (job?.paused || (action === 'sync' ? active : !active)) {
         return Response.json(
           {
+            code: job?.paused ? 'sync_paused' : active ? 'sync_active' : 'sync_inactive',
             error: job?.paused
               ? 'Synchronisation is paused.'
               : active
