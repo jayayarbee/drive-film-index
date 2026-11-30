@@ -71,9 +71,9 @@ export default function ArchivePrewarmCard() {
         await delay(3500);
         if (!running.current || !mounted.current) break;
         job = await api('step', 'POST');
-        log(
-          `${job.phase}: ${job.processed ?? 0}/${job.total ?? job.scanned ?? 0} processed`,
-        );
+        log(job.phase === 'done'
+          ? 'Sync completed'
+          : `${job.phase}: ${job.processed ?? 0}/${job.total ?? job.scanned ?? 0} processed`);
         await refresh();
         if (job.paused) {
           setMessage(job.reason || 'Paused until the quota resets.');

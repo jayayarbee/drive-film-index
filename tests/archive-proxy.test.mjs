@@ -33,6 +33,20 @@ test('Archive proxy authenticates owner, rejects cross-origin writes and allowli
   user={id:'owner'};delete process.env.OWNER_USER_ID;assert.equal((await mod.GET(new Request(base+'status'))).status,503);
   assert.equal(forwarded.length,5);
   process.env.OWNER_USER_ID='owner';
+  const oldNodeEnv = process.env.NODE_ENV;
+  try {
+   process.env.NODE_ENV = 'development';
+   const localSync = (origin) => mod.POST(new Request('http://localhost:3013/api/archive?action=sync', {
+    method: 'POST', headers: { Host: '127.0.0.1:3013', Origin: origin },
+   }));
+   assert.equal((await localSync('http://127.0.0.1:3014')).status,403);
+   assert.equal((await localSync('http://127.0.0.1:3013')).status,409);
+   process.env.NODE_ENV = 'production';
+   assert.equal((await localSync('http://127.0.0.1:3013')).status,403);
+  } finally {
+   if (oldNodeEnv === undefined) delete process.env.NODE_ENV;
+   else process.env.NODE_ENV = oldNodeEnv;
+  }
   globalThis.fetch=async()=>Response.json({error:'Admin token required'},{status:401});
   const rejection=await mod.GET(new Request(base+'status'));
   assert.equal(rejection.status,502);

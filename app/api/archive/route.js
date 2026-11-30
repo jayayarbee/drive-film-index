@@ -27,6 +27,19 @@ function workerTokenError() {
   );
 }
 
+function hasSameOrigin(request) {
+  const origin = request.headers.get('origin');
+  const target = new URL(request.url);
+  if (origin === target.origin) return true;
+
+  // Next.js can use localhost in request.url even when the dev server was
+  // reached at 127.0.0.1. Validate against the actual loopback Host in that case.
+  const host = request.headers.get('host');
+  const loopback = /^(?:localhost|127\.0\.0\.1|\[::1\])(?::\d+)?$/;
+  return process.env.NODE_ENV === 'development' && target.protocol === 'http:' &&
+    loopback.test(target.host) && loopback.test(host ?? '') && origin === `http://${host}`;
+}
+
 async function handle(request, method) {
   const supabase = await createServerSupabaseClient();
   const {
@@ -47,10 +60,7 @@ async function handle(request, method) {
       : { sync: '/sync', step: '/sync/step' };
   if (!Object.hasOwn(allowed, action))
     return errorResponse('Unsupported operation', 400);
-  if (
-    method === 'POST' &&
-    request.headers.get('origin') !== new URL(request.url).origin
-  )
+  if (method === 'POST' && !hasSameOrigin(request))
     return errorResponse('Invalid origin', 403);
   try {
     if (method === 'POST') {
