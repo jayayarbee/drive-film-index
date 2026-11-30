@@ -70,7 +70,9 @@ export default function LangChart({ films }) {
               </span>
             </>
           );
-          const rowClass = 'grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 py-3 text-sm sm:grid-cols-[minmax(7rem,1fr)_minmax(0,3fr)_6rem]';
+          const rowClass = `grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-3 gap-y-2 px-4 pt-3 text-sm ${byProfile
+            ? 'pb-2 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,3fr)_minmax(7rem,1fr)]'
+            : 'pb-3 sm:grid-cols-[minmax(7rem,1fr)_minmax(0,3fr)_6rem]'}`;
           return (
             <li key={language ?? ''}>
               {language ? (
@@ -79,9 +81,9 @@ export default function LangChart({ films }) {
                 </Link>
               ) : <div className={rowClass}>{content}</div>}
               {byProfile && (
-                <details className="px-4 pb-2 text-xs text-muted">
-                  <summary aria-label={`Profile counts for ${label}`} className="min-h-11 cursor-pointer py-3.5 hover:text-text">Profile counts</summary>
-                  <ul className="flex flex-wrap gap-x-4 gap-y-2 pb-2">
+                <details className="px-4 pb-1 text-center text-xs text-muted">
+                  <summary aria-label={`Profile counts for ${label}`} className="mx-auto min-h-11 w-fit cursor-pointer px-2 py-3.5 hover:text-text sm:min-h-8 sm:py-2">Profile counts</summary>
+                  <ul className="flex flex-wrap justify-center gap-x-4 gap-y-2 pb-2">
                     {segments.map((profile) => <li key={profile ?? ''}>{profileLabel(profile)} · {data.profiles.get(profile)}</li>)}
                   </ul>
                 </details>
