@@ -29,10 +29,11 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      data-theme="dark"
       className={GeistSans.variable + " h-full antialiased"} suppressHydrationWarning
     >
       <body className="min-h-full flex flex-col bg-bg text-text">
-        <script dangerouslySetInnerHTML={{__html: `try { var m=localStorage.getItem("dfi-theme")||"system"; document.documentElement.dataset.theme=m==="system"?(matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m; } catch(e) {}`}} />
+        <script dangerouslySetInnerHTML={{__html: `try { if (localStorage.getItem("dfi-theme") === "light") { document.documentElement.dataset.theme = "light"; document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#f8f9fa"); } } catch {}`}} />
         <ServiceWorkerRegister />
         {children}
       </body>

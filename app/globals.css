@@ -144,18 +144,6 @@ nav.app-navbar {
   --danger-soft: #402426;
   color-scheme: dark;
 }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) {
-    --bg: #101113;
-    --bg2: #17181b;
-    --bg3: #222429;
-    --border: #2d3035;
-    --text: #f0f1f3;
-    --muted: #a0a4ad;
-    --accent: #e5e7eb;
-    color-scheme: dark;
-  }
-}
 body {
   min-height: 100dvh;
   letter-spacing: -0.012em;
@@ -213,15 +201,6 @@ body {
   display: block;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme]) .brand-mark-light {
-    display: none;
-  }
-
-  :root:not([data-theme]) .brand-mark-dark {
-    display: block;
-  }
-}
 .desktop-nav .brand {
   padding: 0 8px 28px;
 }
@@ -573,8 +552,8 @@ progress::-moz-progress-bar {
 }
 
 .theme-icon {
-  position: relative;
   display: grid;
+  cursor: pointer;
   flex-shrink: 0;
   width: 44px;
   height: 44px;
@@ -584,19 +563,11 @@ progress::-moz-progress-bar {
   background: var(--bg2);
 }
 
-.theme-icon:focus-within {
+.theme-icon:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
 
-.theme-icon-select {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0;
-  cursor: pointer;
-}
 .app-content .flex > div {
   min-width: 0;
 }
